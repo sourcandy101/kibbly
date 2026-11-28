@@ -1,33 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { dogColors } from "../components/dog_figure.jsx";
-import DogAvatar from "../components/dog_avatar.jsx";
 import Icon, { Mark } from "../components/icons.jsx";
 import { DEFAULT_SERVER, getServerUrl, setServerUrl, streamKibbly } from "../data/ai.js";
-import { pathTo } from "../logic/routes.js";
 import { buildTodayMeals } from "../logic/today_meals.js";
 
-function ageMonths(birthMonth) {
-  if (!birthMonth) return null;
-  const [year, month] = birthMonth.split("-").map(Number);
-  const now = new Date();
-  return Math.max(0, (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month));
-}
+const SUPPORT_EMAIL = "support@kibbly.app";
 
-function dogPayload(dog) {
-  return {
-    name: dog.name,
-    breed: dog.breed,
-    sex: dog.sex,
-    neutered: dog.neutered,
-    activity: dog.activity,
-    body_condition: dog.body_condition,
-    weight_kg: dog.current_weight_kg,
-    age_months: ageMonths(dog.birth_month),
-  };
-}
-
-// Every dog's meals today plus the live feeder state. Sent on every question, so the assistant
-// can answer about any dog, compare them, or answer about the device, from one chip or another.
+// Every dog's meals today plus the live feeder state, sent on every question so the one assistant
+// can answer about any dog by name, compare them, or answer about the device.
 function homeFacts(data) {
   const rows = buildTodayMeals(data.dogs, data.schedules, data.meals, data.home.timezone);
   const facts = rows.map((row) =>
@@ -45,10 +24,9 @@ function homeFacts(data) {
   return facts;
 }
 
-const DOG_SUGGESTIONS = (name) => [`How did ${name} eat today?`, `Is ${name} eating normally?`];
-const HOME_SUGGESTIONS = ["How much food is left?", "How do I add a dog?", "What is Kibbly Club?"];
+const SUGGESTIONS = ["My feeder is not working", "What is your return policy?", "How much food is left?"];
 
-function Bubble({ message, color }) {
+function Bubble({ message }) {
   const mine = message.role === "you";
   const dots = !mine && message.pending && !message.text;
   return (
@@ -74,55 +52,23 @@ function Bubble({ message, color }) {
           message.text
         )}
       </div>
-      {mine && color && <DogAvatar color={color} mood="happy" size="small" />}
     </li>
   );
 }
 
 export default function ChatScreen({ data }) {
-  const dogs = data.dogs;
-  const colors = dogColors(dogs);
-  // "home" is the general Kibbly assistant; a dog id focuses on that dog.
-  const [subject, setSubject] = useState("home");
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState([
+    { role: "kibbly", text: "Hi, I'm Kibbly. Ask me about your dogs, the food level, setup, or anything about your feeder." },
+  ]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [server, setServer] = useState(getServerUrl());
   const listEnd = useRef(null);
 
-  const dog = subject === "home" ? null : dogs.find((entry) => entry.dog_id === subject);
-
-  useEffect(() => {
-    setMessages([
-      {
-        role: "kibbly",
-        text: dog
-          ? `Hi! Ask me anything about ${dog.name}, your other dogs, or your Kibbly.`
-          : "Hi! I'm Kibbly. Ask me about your dogs, the food level, or how the feeder works.",
-      },
-    ]);
-  }, [subject]); // eslint-disable-line react-hooks/exhaustive-deps
-
   useEffect(() => {
     listEnd.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, pending]);
-
-  if (dogs.length === 0) {
-    return (
-      <>
-        <header className="page_header">
-          <h1>Ask Kibbly</h1>
-        </header>
-        <div className="card empty">
-          <p>Add a dog first, then Kibbly can answer about its meals.</p>
-          <a className="button button_primary" href={pathTo("dog_new")}>
-            Add a dog
-          </a>
-        </div>
-      </>
-    );
-  }
 
   const setLast = (patch) =>
     setMessages((current) => {
@@ -143,13 +89,10 @@ export default function ChatScreen({ data }) {
     setPending(true);
     try {
       let answer = "";
-      await streamKibbly(
-        { dog: dog ? dogPayload(dog) : null, question, facts: homeFacts(data) },
-        (piece) => {
-          answer += piece;
-          setLast({ text: answer, pending: false });
-        },
-      );
+      await streamKibbly({ dog: null, question, facts: homeFacts(data) }, (piece) => {
+        answer += piece;
+        setLast({ text: answer, pending: false });
+      });
       if (!answer.trim()) setLast({ text: "I don't have an answer for that yet.", pending: false });
     } catch {
       setShowSettings(true);
@@ -169,12 +112,15 @@ export default function ChatScreen({ data }) {
     setShowSettings(false);
   };
 
-  const suggestions = dog ? DOG_SUGGESTIONS(dog.name) : HOME_SUGGESTIONS;
-
   return (
     <div className="chat">
       <header className="page_header">
-        <h1>Ask Kibbly</h1>
+        <h1 className="chat_title">
+          <span className="kibbly_mark">
+            <Mark />
+          </span>
+          Ask Kibbly
+        </h1>
         <button
           type="button"
           className="icon_button"
@@ -185,28 +131,6 @@ export default function ChatScreen({ data }) {
           <Icon name="pencil" />
         </button>
       </header>
-
-      <div className="chat_dogs" role="group" aria-label="Choose a subject">
-        <button type="button" className={subject === "home" ? "pill on" : "pill"} onClick={() => setSubject("home")}>
-          <span className="av home_av">
-            <Mark />
-          </span>
-          Kibbly
-        </button>
-        {dogs.map((entry) => (
-          <button
-            key={entry.dog_id}
-            type="button"
-            className={entry.dog_id === subject ? "pill on" : "pill"}
-            onClick={() => setSubject(entry.dog_id)}
-          >
-            <span className="av">
-              <DogAvatar color={colors[entry.dog_id]} mood="happy" size="small" />
-            </span>
-            {entry.name}
-          </button>
-        ))}
-      </div>
 
       {showSettings && (
         <div className="card server_box">
@@ -221,14 +145,14 @@ export default function ChatScreen({ data }) {
 
       <ul className="chat_list">
         {messages.map((message, index) => (
-          <Bubble key={index} message={message} color={dog ? colors[subject] : null} />
+          <Bubble key={index} message={message} />
         ))}
         <li ref={listEnd} />
       </ul>
 
       {messages.length <= 1 && (
         <div className="suggestions">
-          {suggestions.map((text) => (
+          {SUGGESTIONS.map((text) => (
             <button key={text} type="button" className="chip" onClick={() => send(text)}>
               {text}
             </button>
@@ -246,7 +170,7 @@ export default function ChatScreen({ data }) {
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder={dog ? `Ask about ${dog.name}...` : "Ask about your dogs or Kibbly..."}
+          placeholder="Ask about your dogs or your feeder..."
           aria-label="Ask Kibbly"
           autoComplete="off"
         />
@@ -254,7 +178,10 @@ export default function ChatScreen({ data }) {
           <Icon name="send" />
         </button>
       </form>
-      <p className="fine_print">Kibbly answers from your dogs' logs and the app's help only, and never gives medical advice.</p>
+      <p className="fine_print">
+        Answers come from your dogs' logs and Kibbly's help only; no medical advice. Need a person?{" "}
+        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+      </p>
     </div>
   );
 }

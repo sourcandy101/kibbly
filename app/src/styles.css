@@ -1060,6 +1060,22 @@ a {
   gap: 14px;
 }
 
+.chat_title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat_title .kibbly_mark {
+  width: 36px;
+  height: 36px;
+}
+
+.fine_print a {
+  color: var(--press);
+  font-weight: 800;
+}
+
 .chat_dogs {
   display: flex;
   gap: 8px;

@@ -21,10 +21,11 @@ def test_facts_block_lists_the_dog_and_logs():
     assert "Ate 280 g at breakfast." in block
 
 
-def test_context_includes_the_kibbly_help_notes():
+def test_context_includes_help_notes_support_and_policy():
     context = chat.build_context(BISCUIT, ["Ate 280 g at breakfast."])
     assert "Kibbly help notes" in context
-    assert "Kibbly Club" in context  # product facts are available to ground on
+    assert "support@kibbly.app" in context     # a real contact to give, not "app screens"
+    assert "Return policy" in context          # can answer returns instead of deflecting
 
 
 def test_ask_passes_safety_and_facts_to_the_model():
