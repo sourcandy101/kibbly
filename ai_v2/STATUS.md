@@ -13,7 +13,7 @@ with no downloads and no network.
 |---|---|
 | Recognition (step 4) | Done. 91.3% right dog, 0% wrong on DogFaceNet; live ESP32-CAM test 11/12. |
 | Nutrition + plan (step 5) | Done: `engines/nutrition.py`, `POST /plans`. |
-| Meal insights (step 6) | Done: `engines/stats.py` daily summary + flags, `language/report.py`, `POST /reports/daily`. Ask Kibbly chat done (`language/chat.py`, `POST /chat` + `POST /chat/stream`). |
+| Meal insights (step 6) | Done: `engines/stats.py` daily summary + flags, `language/report.py`, `POST /reports/daily`. Ask Kibbly is one home assistant (`language/chat.py`, `POST /chat` + `/chat/stream`): the app sends all dogs' logs + the live tank/status, and a fixed help set (`language/knowledge.py`) is added to every prompt so it answers about the dogs and the feeder, grounded, with "I don't know" instead of invention. |
 | Server API (step 7) | `/recognize`, `/recognize/live`, `/feeder/config|meals|visits|alerts`, `/plans`, `/chat`, `/chat/stream`, `/reports/daily`, `/health` all live. |
 
 ## Endpoints
