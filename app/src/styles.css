@@ -1099,6 +1099,17 @@ a {
   height: 30px;
 }
 
+.pill .home_av {
+  display: grid;
+  place-items: center;
+  background: var(--blush);
+}
+
+.pill .home_av .mark {
+  width: 22px;
+  height: 22px;
+}
+
 .server_box {
   display: grid;
   gap: 8px;

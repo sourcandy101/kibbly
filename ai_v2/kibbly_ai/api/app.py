@@ -225,11 +225,10 @@ def create_app(settings: Settings = None, storage: Storage = None,
         }
 
     def resolve_dog(body: ChatRequest):
-        """The dog and the facts to ground on, from an inline dog or a stored dog_id."""
+        """The focused dog (or None for the home assistant) and the facts to ground on. A dog_id is
+        loaded from storage with its recent meals; an inline dog and facts are used as sent."""
         dog, facts = body.dog, list(body.facts)
-        if dog is None:
-            if not body.dog_id:
-                raise HTTPException(status_code=400, detail="send a dog or a dog_id")
+        if dog is None and body.dog_id:
             doc = storage.get("dogs", body.dog_id)
             if doc is None:
                 raise HTTPException(status_code=404, detail=f"no dog {body.dog_id}")
@@ -238,17 +237,17 @@ def create_app(settings: Settings = None, storage: Storage = None,
             meals = sorted(storage.query("meals", dog_id=body.dog_id),
                            key=lambda m: m.get("scheduled_at", ""), reverse=True)[:6]
             for meal in meals:
-                facts.append(f"{meal.get('scheduled_at', '')}: {meal.get('status')}, "
-                             f"ate {meal.get('grams_eaten')} of {meal.get('grams_dispensed')} g")
+                facts.append(f"{doc.get('name', body.dog_id)} {meal.get('scheduled_at', '')}: "
+                             f"{meal.get('status')}, ate {meal.get('grams_eaten')} of {meal.get('grams_dispensed')} g")
         return dog, facts
 
     @app.post("/chat")
     def chat(body: ChatRequest):
-        """Ask Kibbly about one dog, grounded in its facts. Needs a running model (Ollama by default);
-        if the model is unreachable the answer is a plain fallback, never an error."""
+        """Ask Kibbly about the dogs or the feeder, grounded in the facts and the help notes. Needs a
+        running model (Ollama by default); if it is unreachable the answer is a plain fallback."""
         dog, facts = resolve_dog(body)
         answer = chat_module.ask(provider_factory(), dog, body.question, facts)
-        return {"dog": dog.get("name"), **answer}
+        return {"dog": dog.get("name") if dog else "Kibbly", **answer}
 
     @app.post("/chat/stream")
     def chat_stream(body: ChatRequest):

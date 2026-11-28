@@ -21,8 +21,10 @@ def test_facts_block_lists_the_dog_and_logs():
     assert "Ate 280 g at breakfast." in block
 
 
-def test_facts_block_notes_when_there_is_no_history():
-    assert "No meal history" in chat.build_facts(BISCUIT, [])
+def test_context_includes_the_kibbly_help_notes():
+    context = chat.build_context(BISCUIT, ["Ate 280 g at breakfast."])
+    assert "Kibbly help notes" in context
+    assert "Kibbly Club" in context  # product facts are available to ground on
 
 
 def test_ask_passes_safety_and_facts_to_the_model():
@@ -55,9 +57,19 @@ def test_chat_endpoint_with_an_inline_dog():
     assert body["answer"] == "Biscuit is doing fine."
 
 
-def test_chat_endpoint_needs_a_dog():
-    app = create_app(provider_factory=lambda: FakeProvider([]))
-    assert TestClient(app).post("/chat", json={"question": "hi"}).status_code == 400
+def test_chat_answers_a_general_question_without_a_dog():
+    provider = FakeProvider(["Kibbly Club adds video history and a vet report."])
+    app = create_app(provider_factory=lambda: provider)
+    r = TestClient(app).post("/chat", json={"question": "What is Kibbly Club?"})
+    assert r.status_code == 200
+    assert r.json()["dog"] == "Kibbly"
+    # The help notes are in the prompt the model saw, so it can answer about the product.
+    assert "Kibbly help notes" in provider.calls[0][1]
+
+
+def test_chat_missing_dog_id_is_404():
+    app = create_app(provider_factory=lambda: FakeProvider(["x"]))
+    assert TestClient(app).post("/chat", json={"question": "hi", "dog_id": "nope"}).status_code == 404
 
 
 def test_stream_yields_the_answer():

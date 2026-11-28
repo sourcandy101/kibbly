@@ -26,26 +26,27 @@ function dogPayload(dog) {
   };
 }
 
-// Plain log lines for the model to ground on: today's meals for this dog.
-function factsFor(dog, data) {
-  const rows = buildTodayMeals(data.dogs, data.schedules, data.meals, data.home.timezone).filter(
-    (row) => row.dog_id === dog.dog_id,
+// Every dog's meals today plus the live feeder state. Sent on every question, so the assistant
+// can answer about any dog, compare them, or answer about the device, from one chip or another.
+function homeFacts(data) {
+  const rows = buildTodayMeals(data.dogs, data.schedules, data.meals, data.home.timezone);
+  const facts = rows.map((row) =>
+    row.grams_dispensed != null
+      ? `${row.dog_name} ${row.local_time} ${row.label}: ${row.status}, ate ${row.grams_eaten} of ${row.grams_dispensed} g.`
+      : `${row.dog_name} ${row.local_time} ${row.label}: ${row.status}, ${row.planned_grams} g planned.`,
   );
-  const facts = rows.map((row) => {
-    if (row.grams_dispensed != null) {
-      return `${row.local_time} ${row.label}: ${row.status}, ate ${row.grams_eaten} of ${row.grams_dispensed} g.`;
-    }
-    return `${row.local_time} ${row.label}: ${row.status}, ${row.planned_grams} g planned.`;
-  });
-  facts.push(`${dog.name} weighs ${dog.current_weight_kg} kg.`);
+  data.dogs.forEach((dog) => facts.push(`${dog.name} is a ${dog.breed} and weighs ${dog.current_weight_kg} kg.`));
+  const feeder = data.home?.feeder ?? {};
+  if (feeder.tank_grams_estimate != null && feeder.tank_capacity_grams) {
+    const percent = Math.round((feeder.tank_grams_estimate / feeder.tank_capacity_grams) * 100);
+    facts.push(`Food tank: ${percent} percent (${feeder.tank_grams_estimate} of ${feeder.tank_capacity_grams} g).`);
+  }
+  if (feeder.wifi_status) facts.push(`Feeder status: ${feeder.wifi_status}.`);
   return facts;
 }
 
-const SUGGESTIONS = (name) => [
-  `How did ${name} eat today?`,
-  `Is ${name} eating normally?`,
-  `What should I watch for?`,
-];
+const DOG_SUGGESTIONS = (name) => [`How did ${name} eat today?`, `Is ${name} eating normally?`];
+const HOME_SUGGESTIONS = ["How much food is left?", "How do I add a dog?", "What is Kibbly Club?"];
 
 function Bubble({ message, color }) {
   const mine = message.role === "you";
@@ -81,7 +82,8 @@ function Bubble({ message, color }) {
 export default function ChatScreen({ data }) {
   const dogs = data.dogs;
   const colors = dogColors(dogs);
-  const [dogId, setDogId] = useState(dogs[0]?.dog_id);
+  // "home" is the general Kibbly assistant; a dog id focuses on that dog.
+  const [subject, setSubject] = useState("home");
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -89,12 +91,18 @@ export default function ChatScreen({ data }) {
   const [server, setServer] = useState(getServerUrl());
   const listEnd = useRef(null);
 
-  const dog = dogs.find((entry) => entry.dog_id === dogId) ?? dogs[0];
+  const dog = subject === "home" ? null : dogs.find((entry) => entry.dog_id === subject);
 
-  // A fresh welcome whenever the chosen dog changes.
   useEffect(() => {
-    if (dog) setMessages([{ role: "kibbly", text: `Hi! Ask me anything about ${dog.name}'s meals.` }]);
-  }, [dogId]); // eslint-disable-line react-hooks/exhaustive-deps
+    setMessages([
+      {
+        role: "kibbly",
+        text: dog
+          ? `Hi! Ask me anything about ${dog.name}, your other dogs, or your Kibbly.`
+          : "Hi! I'm Kibbly. Ask me about your dogs, the food level, or how the feeder works.",
+      },
+    ]);
+  }, [subject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     listEnd.current?.scrollIntoView({ behavior: "smooth" });
@@ -116,7 +124,6 @@ export default function ChatScreen({ data }) {
     );
   }
 
-  // Replace the last message (the Kibbly bubble being streamed into).
   const setLast = (patch) =>
     setMessages((current) => {
       const copy = [...current];
@@ -136,10 +143,13 @@ export default function ChatScreen({ data }) {
     setPending(true);
     try {
       let answer = "";
-      await streamKibbly({ dog: dogPayload(dog), question, facts: factsFor(dog, data) }, (piece) => {
-        answer += piece;
-        setLast({ text: answer, pending: false });
-      });
+      await streamKibbly(
+        { dog: dog ? dogPayload(dog) : null, question, facts: homeFacts(data) },
+        (piece) => {
+          answer += piece;
+          setLast({ text: answer, pending: false });
+        },
+      );
       if (!answer.trim()) setLast({ text: "I don't have an answer for that yet.", pending: false });
     } catch {
       setShowSettings(true);
@@ -159,6 +169,8 @@ export default function ChatScreen({ data }) {
     setShowSettings(false);
   };
 
+  const suggestions = dog ? DOG_SUGGESTIONS(dog.name) : HOME_SUGGESTIONS;
+
   return (
     <div className="chat">
       <header className="page_header">
@@ -174,31 +186,33 @@ export default function ChatScreen({ data }) {
         </button>
       </header>
 
-      {dogs.length > 1 && (
-        <div className="ph-dogs chat_dogs" role="group" aria-label="Choose a dog">
-          {dogs.map((entry) => (
-            <button
-              key={entry.dog_id}
-              type="button"
-              className={entry.dog_id === dogId ? "pill on" : "pill"}
-              onClick={() => setDogId(entry.dog_id)}
-            >
-              <span className="av">
-                <DogAvatar color={colors[entry.dog_id]} mood="happy" size="small" />
-              </span>
-              {entry.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="chat_dogs" role="group" aria-label="Choose a subject">
+        <button type="button" className={subject === "home" ? "pill on" : "pill"} onClick={() => setSubject("home")}>
+          <span className="av home_av">
+            <Mark />
+          </span>
+          Kibbly
+        </button>
+        {dogs.map((entry) => (
+          <button
+            key={entry.dog_id}
+            type="button"
+            className={entry.dog_id === subject ? "pill on" : "pill"}
+            onClick={() => setSubject(entry.dog_id)}
+          >
+            <span className="av">
+              <DogAvatar color={colors[entry.dog_id]} mood="happy" size="small" />
+            </span>
+            {entry.name}
+          </button>
+        ))}
+      </div>
 
       {showSettings && (
         <div className="card server_box">
           <label htmlFor="server">Kibbly server address</label>
           <input id="server" value={server} onChange={(event) => setServer(event.target.value)} inputMode="url" />
-          <p className="field_hint">
-            The AI server on your laptop, on the same network. Chat and recognition run there.
-          </p>
+          <p className="field_hint">The AI server on your laptop, on the same network. Chat and recognition run there.</p>
           <button type="button" className="button button_small" onClick={saveServer}>
             Save address
           </button>
@@ -207,14 +221,14 @@ export default function ChatScreen({ data }) {
 
       <ul className="chat_list">
         {messages.map((message, index) => (
-          <Bubble key={index} message={message} color={colors[dogId]} />
+          <Bubble key={index} message={message} color={dog ? colors[subject] : null} />
         ))}
         <li ref={listEnd} />
       </ul>
 
       {messages.length <= 1 && (
         <div className="suggestions">
-          {SUGGESTIONS(dog.name).map((text) => (
+          {suggestions.map((text) => (
             <button key={text} type="button" className="chip" onClick={() => send(text)}>
               {text}
             </button>
@@ -232,15 +246,15 @@ export default function ChatScreen({ data }) {
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder={`Ask about ${dog.name}...`}
-          aria-label={`Ask about ${dog.name}`}
+          placeholder={dog ? `Ask about ${dog.name}...` : "Ask about your dogs or Kibbly..."}
+          aria-label="Ask Kibbly"
           autoComplete="off"
         />
         <button type="submit" className="send" disabled={pending || !input.trim()} aria-label="Send">
           <Icon name="send" />
         </button>
       </form>
-      <p className="fine_print">Kibbly answers from this dog's logs only, and never gives medical advice.</p>
+      <p className="fine_print">Kibbly answers from your dogs' logs and the app's help only, and never gives medical advice.</p>
     </div>
   );
 }
