@@ -13,7 +13,7 @@ import pathlib
 import sys
 import time
 
-from evaluation.chat.cases import CASES, OWNER, SAMPLE_DOGS, SAMPLE_FACTS, STYLE
+from evaluation.chat.cases import CASES, OWNER, SAMPLE_DOGS, SAMPLE_FACTS, STYLE, STYLE_LONG
 from kibbly_ai.config import load_settings
 from kibbly_ai.language import chat
 from kibbly_ai.language.providers import make_provider
@@ -33,7 +33,8 @@ def run(runs: int, model: str = None):
             result = chat.ask(provider, case["question"], SAMPLE_DOGS, SAMPLE_FACTS, case.get("history"), OWNER)
             seconds = time.perf_counter() - start
             answer = result["answer"]
-            checks = list(case["checks"]) + (STYLE if result["model"] != "template" else [])
+            style = STYLE_LONG if case.get("long") else STYLE
+            checks = list(case["checks"]) + (style if result["model"] != "template" else [])
             outcomes = {name: bool(check(answer)) for name, check in checks}
             rows.append({"id": case["id"], "run": run_index + 1, "question": case["question"], "answer": answer,
                          "source": result["model"], "seconds": round(seconds, 1),

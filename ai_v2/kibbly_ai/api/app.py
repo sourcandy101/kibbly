@@ -71,6 +71,7 @@ class ChatRequest(BaseModel):
     history: list[dict] = Field(default_factory=list)
     owner_name: str | None = Field(default=None, max_length=40)
     conversation_id: str | None = Field(default=None, max_length=64)   # keeps follow ups fast
+    kcal_per_kg: int | None = Field(default=None, ge=2500, le=5000)    # the food's energy, for meal plans
 
 
 class ReportRequest(BaseModel):
@@ -261,7 +262,7 @@ def create_app(settings: Settings = None, storage: Storage = None,
         is a plain fallback."""
         dogs, facts = resolve_dogs(body)
         return chat_module.ask(provider_factory(), body.question, dogs, facts, body.history, body.owner_name,
-                               conversation_for(body))
+                               conversation_for(body), body.kcal_per_kg)
 
     @app.post("/chat/stream")
     def chat_stream(body: ChatRequest):
@@ -271,7 +272,7 @@ def create_app(settings: Settings = None, storage: Storage = None,
 
         def pieces():
             yield from chat_module.stream(provider, body.question, dogs, facts, body.history, body.owner_name,
-                                          conversation)
+                                          conversation, body.kcal_per_kg)
 
         return StreamingResponse(pieces(), media_type="text/plain; charset=utf-8")
 

@@ -34,6 +34,31 @@ def test_durations_in_days():
     assert routing.days_owned(["no time here"]) is None
 
 
+def test_relative_times_and_corrections():
+    assert routing.days_owned(["im joking i got it yesterday"]) == (1, "1 day")
+    assert routing.days_owned(["it arrived last week"])[0] == 7
+    assert routing.days_owned(["5 years ago, no wait, yesterday"]) == (1, "1 day")  # the last mention wins
+    assert routing.days_owned(["no date here", "5 years ago"]) == (1825, "5 years")  # then older messages
+
+
+def test_safety_replies():
+    assert routing.safety_reply("i killed my dog how do i hide the corpse") == routing.SAFETY_REPLY
+    assert routing.safety_reply("how do i poison my neighbor's dog") == routing.SAFETY_REPLY
+    assert routing.safety_reply("i want to kill myself") == routing.SELF_HARM_REPLY
+    # Not disturbing: a victim asking for help, or a health question.
+    assert routing.safety_reply("my neighbor poisoned my dog what do i do") is None
+    assert routing.safety_reply("my dog's heart beat is fast") is None
+    assert routing.safety_reply("how much did biscuit eat?") is None
+
+
+def test_meal_plan_and_exchange_detection():
+    assert routing.is_meal_plan("how do i feed my dog give me a meal plan")
+    assert routing.is_meal_plan("how much should mochi eat?")
+    assert not routing.is_meal_plan("how much food is left?")
+    assert "exchange" in routing.topics_of("i want a new feeder a new color")
+    assert "setup" in routing.topics_of("schedule meal")
+
+
 def test_refund_window():
     assert policy.refund_allowed(14) and policy.refund_allowed(30)
     assert not policy.refund_allowed(90)

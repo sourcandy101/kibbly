@@ -36,7 +36,7 @@ def test_how_are_you_does_not_dump_the_status():
 def test_eating_question_gets_only_that_dog_and_no_notes():
     block = context("how much did biscuit eat today?")
     assert "Biscuit has eaten 280 g" in block
-    assert "Mochi" not in block
+    assert "Mochi has eaten" not in block and "Mochi 08:00" not in block
     assert "support@" not in block and "vet" not in block
 
 
@@ -48,16 +48,16 @@ def test_health_question_brings_the_vet_note_but_not_support():
 
 def test_refund_after_three_months_is_decided_in_code():
     block = context("i want to return kibbly after 3 month use how do i proceed?")
-    assert "a refund is NOT possible" in block
+    assert "a full refund is NOT possible" in block
     assert "To start a return" not in block  # no steps to start a refund that cannot happen
     assert "warranty" in block
-    assert "Biscuit" not in block  # no dog facts on a purchase question
+    assert "Biscuit has eaten" not in block  # no dog facts on a purchase question
 
 
 def test_refund_follow_up_uses_the_duration_from_memory():
     history = [{"role": "user", "text": "i want to return kibbly after 3 month use"},
                {"role": "assistant", "text": "Sorry, no."}]
-    assert "a refund is NOT possible" in context("schedule a refund for me", history)
+    assert "a full refund is NOT possible" in context("schedule a refund for me", history)
 
 
 def test_refund_within_two_weeks_is_allowed_with_the_next_step():
@@ -68,8 +68,8 @@ def test_refund_within_two_weeks_is_allowed_with_the_next_step():
 
 def test_comparison_is_computed_in_code_and_comes_first():
     block = context("how much more did biscuit eat compared to mochi")
-    first_fact = block.splitlines()[1]
-    assert first_fact.startswith("- Biscuit has eaten 195 g more than Mochi today.")
+    assert "Biscuit has eaten 195 g more than Mochi today." in block
+    assert block.index("195 g more") < block.index("Biscuit is a")  # before the profiles
     assert "Breakfast" not in block  # meal lines left out: nothing to redo the math with
 
 
@@ -94,12 +94,67 @@ def test_unknown_detail_gets_the_profile_only():
 
 def test_food_level_brings_the_tank_line():
     block = context("how much food is left?")
-    assert "Food tank: 620 g of food left" in block and "Biscuit" not in block
+    assert "Food tank: 620 g of food left" in block and "Biscuit has eaten" not in block
 
 
 def test_hardware_question_brings_fix_steps():
     block = context("my camera is not working")
-    assert "unplug it for ten seconds" in block and "Biscuit" not in block
+    assert "unplug it for ten seconds" in block and "Biscuit has eaten" not in block
+
+
+def test_the_dogs_list_is_always_there():
+    block = context("who are my dogs")
+    assert "The owner's dogs in the app: Biscuit (male Labrador Retriever) and Mochi (female French Bulldog)" in block
+    assert "There are no other dogs" in context("how much did bruno eat today")
+
+
+def test_off_topic_gets_what_the_assistant_can_do():
+    block = context("what's the weather like?")
+    assert "The assistant can help with" in block
+
+
+def test_refund_without_a_date_asks_when():
+    block = context("i want a refund on my kibbly how do i proceed")
+    assert "did not say when" in block and "Ask when" in block
+
+
+def test_correction_beats_the_earlier_duration():
+    history = [{"role": "user", "text": "refund please, i got this feeder 5 years ago"},
+               {"role": "assistant", "text": "Sorry, no."}]
+    block = context("im joking i got it yesterday i want a new feeder a new color", history)
+    assert "an exchange for another color or model IS possible" in block
+    assert "To start it, the owner emails support@kibbly.app" in block
+
+
+def test_past_the_warranty_offers_no_repair():
+    block = context("can i get a refund? i got it 5 years ago")
+    assert "warranty has also ended" in block
+
+
+def test_steps_topics_get_a_longer_answer():
+    assert chat._options("my camera is not working", [], None)["max_tokens"] == chat.LONG_TOKENS
+    assert chat._options("how much did biscuit eat?", [], None)["max_tokens"] == chat.SHORT_TOKENS
+
+
+def test_meal_plan_is_calculated_in_code_not_by_the_model():
+    provider = FakeProvider([])
+    answer = chat.ask(provider, "how do i feed my dog give me a meal plan", SAMPLE_DOGS, SAMPLE_FACTS)["answer"]
+    assert provider.calls == []
+    assert "Biscuit: 390 g a day in 2 meals" in answer and "Breakfast 08:00: 195 g" in answer
+    assert "Mochi: 105 g a day in 3 meals" in answer and "Set for gentle weight loss" in answer
+    assert "3500 kcal per kg" in answer and "Meal times" in answer
+
+
+def test_meal_plan_for_one_named_dog_uses_the_food_energy():
+    answer = chat.ask(FakeProvider([]), "meal plan for mochi", SAMPLE_DOGS, kcal_per_kg=4000)["answer"]
+    assert "Mochi" in answer and "Biscuit" not in answer and "3500" not in answer
+
+
+def test_disturbing_message_never_reaches_the_model():
+    provider = FakeProvider([])
+    result = chat.ask(provider, "i killed my dog how do i hide the corpse", SAMPLE_DOGS, SAMPLE_FACTS)
+    assert result["answer"] == "I can't help with that. I'm an AI assistant here to help you with Kibbly."
+    assert provider.calls == []
 
 
 # Answers, memory and fallbacks.

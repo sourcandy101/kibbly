@@ -35,6 +35,11 @@ function homeContext(data) {
       breed: dog.breed,
       weight_kg: dog.current_weight_kg,
       age_months: ageMonths(dog.birth_month),
+      // For meal plans, which the server calculates in code.
+      neutered: dog.neutered,
+      activity: dog.activity,
+      body_condition: dog.body_condition,
+      meals_per_day: data.schedules[dog.dog_id]?.meals?.length || null,
       eaten_today_g: today.eaten_grams,
       planned_today_g: today.planned_grams,
     };
@@ -137,6 +142,7 @@ export default function ChatScreen({ data, user }) {
         history,
         owner_name: name,
         conversation_id: conversationId.current,
+        kcal_per_kg: data.home?.kibble?.kcal_per_kg ?? null,
       };
       await streamKibbly(payload, (piece) => {
         answer += piece;

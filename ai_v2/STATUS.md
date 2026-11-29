@@ -51,6 +51,12 @@ app's Ask tab calls this server; address is editable in the tab (default http://
 
 ## Next
 
+0. **First thing:** rerun `.venv\Scripts\python.exe -m evaluation.chat.evaluate_chat` (now 25 cases, about 8 min).
+   The 29 November changes (dog list in every prompt, fixed reply for disturbing messages, meal plans
+   calculated in code by `language/plan_reply.py`, exchanges and "yesterday" handled in `engines/policy.py` and
+   `routing.py`, adaptive answer length, app self update) pass all unit tests, but the live run was cut short
+   by a shutdown. Fix any failing case, then update `evaluation/chat/README.md` with the new numbers.
+
 1. `POST /dogs/{dog_id}/enroll` (the only missing step 7 endpoint): build a dog's gallery from uploaded
    photos/video (reuse `perception/enrollment.py` and `tools/enroll.py`).
 2. Cloud model provider (`make_provider` with `KIBBLY_LLM=cloud`), then rerun `evaluation/chat` and a report

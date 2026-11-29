@@ -1,34 +1,39 @@
 """Ask Kibbly: one friendly assistant for the owner's dogs and the Kibbly feeder.
 
-How an answer is made:
-1. Small talk (hello, how are you, thanks, bye) is answered instantly from a template in
-   language/routing.py, with the owner's name. No model.
-2. Otherwise code picks only what the question is about: the dogs it names (or all dogs for a
-   comparison), the feeder state if asked, the help notes of its topics, a refund decision made in
-   engines/policy.py, and comparisons computed here. Fewer lines means a faster answer and no
-   reciting of the vet advice or the support email when nobody asked.
-3. The model writes one or two warm sentences from that, with the last few messages as memory.
+How an answer is made, cheapest and safest first:
+1. A disturbing message gets a fixed reply (language/routing.py). Never sent to the model.
+2. Small talk (hello, how are you, thanks, bye) gets an instant template with the owner's name.
+3. A meal plan request is calculated by engines/nutrition.py and written from a template
+   (language/plan_reply.py). The model never touches the numbers.
+4. Anything else: code picks only what the question is about (the dogs' list always, the dogs it
+   names or all dogs for a comparison, the feeder state if asked, the help notes of its topics), makes
+   refund and exchange decisions (engines/policy.py) and comparisons, then the model writes a warm
+   answer: short for simple facts, clear steps for how-to, fixes, refunds and exchanges.
 
-The model never invents: if the facts and notes do not answer, it says so. It never gives medical
-advice. If it cannot be reached, a plain fallback is returned.
+The model never invents: if the facts and notes do not answer, it says so or asks back. It never gives
+medical advice. If it cannot be reached, a plain fallback is returned.
 """
 
 import re
 
-from kibbly_ai.engines.policy import refund_allowed, refund_fact
-from kibbly_ai.language.knowledge import RETURN_STEPS, SUPPORT_EMAIL, notes_for
+from kibbly_ai.engines.policy import RETURN_WINDOW_DAYS, refund_allowed, window_fact
+from kibbly_ai.language.knowledge import EXCHANGE_STEPS, RETURN_STEPS, SUPPORT_EMAIL, notes_for
+from kibbly_ai.language.plan_reply import plan_reply
 from kibbly_ai.language.providers import LLMProvider, ProviderError
-from kibbly_ai.language.routing import days_owned, is_comparison, mentioned_dogs, small_talk, topics_of
+from kibbly_ai.language.routing import (days_owned, is_comparison, is_meal_plan, mentioned_dogs, safety_reply,
+                                        small_talk, topics_of)
 
 # Kept short on purpose: on the demo laptop the model re-reads the whole prompt for every question
 # (about 30 tokens a second), so every line here costs time. Measured in evaluation/chat/README.md.
 SYSTEM = (
-    "You are Kibbly, the friendly assistant of the Kibbly dog feeder. Reply like a warm friend texting, "
-    "in one or two short sentences.\n"
+    "You are Kibbly, the friendly assistant of the Kibbly dog feeder. Reply like a warm friend texting. "
+    "Usually one or two short sentences; for how-to, fixing a problem, refunds or exchanges, give the steps "
+    "clearly, up to four or five short sentences or a short numbered list.\n"
     "Use only the facts and notes given; never invent anything and use numbers exactly as given. If they "
-    "don't answer it, say you don't know. Start with yes or no only for a yes or no question. Mention a vet "
-    f"only for a health problem, and {SUPPORT_EMAIL} only for returns, repairs or reaching a person. "
-    "Never add facts nobody asked about. You can't process refunds yourself. Use each dog's pronouns. "
+    "don't answer it, say you don't know. If the question is unclear, ask one short question back. Never say "
+    "you will check or do something: you only answer. Start with yes or no only for a yes or no question. "
+    f"Mention a vet only for a health problem, and {SUPPORT_EMAIL} only for returns, exchanges, repairs or "
+    "reaching a person. Never add facts nobody asked about. Use each dog's pronouns. "
     "If it's off topic, say what you can help with.\n"
     "Style examples (made up dogs, never use their facts):\n"
     "Owner: How much did Rex eat today?\nKibbly: Rex has had 150 g of his 300 g so far, dinner is still to come.\n"
@@ -42,11 +47,13 @@ FALLBACK = "I can't reach the assistant right now. Please try again in a moment.
 HISTORY_TURNS = 4          # last messages sent as memory (each one is re-read on every question)
 HISTORY_CHARS = 200        # each one cut to this length
 CHAT_TEMPERATURE = 0.5     # warmer than reports, still grounded
-CHAT_MAX_TOKENS = 110      # two short sentences; also keeps it fast
+SHORT_TOKENS = 110         # simple facts: one or two sentences, also keeps it fast
+LONG_TOKENS = 220          # how-to, fixes, refunds, exchanges: room for the steps
+LONG_TOPICS = {"setup", "hardware", "returns", "exchange", "warranty"}
 DEVICE_PREFIXES = ("Food tank", "Feeder status")
 PRONOUNS = {"female": "she/her", "male": "he/him"}
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿️]")
-SERIOUS = {"returns", "hardware", "health", "warranty", "support"}   # no emoji on these
+SERIOUS = {"returns", "exchange", "hardware", "health", "warranty", "support"}   # no emoji on these
 
 
 def emoji_allowed(topics: set, history: list) -> bool:
@@ -115,6 +122,31 @@ def _history_texts(history: list) -> list:
     return [h.get("text", "") for h in (history or [])[-HISTORY_TURNS:] if h.get("role") == "user"]
 
 
+def roster_line(dogs: list):
+    """Always sent, so the assistant knows who the dogs are ("who are my dogs", a name it does not know)."""
+    described = [f"{d['name']} ({' '.join(str(p) for p in (d.get('sex'), d.get('breed')) if p) or 'dog'})"
+                 for d in dogs if d.get("name")]
+    if not described:
+        return "The owner has no dogs set up in the app yet."
+    joined = described[0] if len(described) == 1 else ", ".join(described[:-1]) + " and " + described[-1]
+    return f"The owner's dogs in the app: {joined}. There are no other dogs."
+
+
+def _window_line(topics: set, question: str, history: list):
+    """Refund or exchange: decided in code from how long the owner has had Kibbly.
+    Returns (line, decision) where decision is True, False or None (date unknown)."""
+    kind = "exchange" if "exchange" in topics else "refund"
+    owned = days_owned([question] + list(reversed(_history_texts(history))))
+    if not owned:
+        return (f"The owner did not say when Kibbly was delivered. Ask when, and say {kind}s are possible within "
+                f"{RETURN_WINDOW_DAYS} days of delivery if it is undamaged."), None
+    allowed = refund_allowed(owned[0])
+    line = window_fact(owned[0], owned[1], kind)
+    if allowed:  # the next step goes in the decided fact, so it is never skipped
+        line += f" To start it, the owner emails {SUPPORT_EMAIL} with the order number."
+    return line, allowed
+
+
 def build_context(question: str, dogs: list = None, facts: list = None, history: list = None) -> str:
     """Only the facts and notes this question needs, as a short block for the prompt."""
     dogs, facts = dogs or [], facts or []
@@ -126,7 +158,7 @@ def build_context(question: str, dogs: list = None, facts: list = None, history:
     focus = dogs if (compare or (about_dogs and not named)) else [d for d in dogs if d.get("name") in named]
     focus_names = [d.get("name") for d in focus]
 
-    lines = []
+    lines = [roster_line(dogs)]
     computed = comparison_line(focus) if compare else None
     if computed:
         # First, and the per meal lines are left out, so the model has nothing to redo the math with.
@@ -144,20 +176,17 @@ def build_context(question: str, dogs: list = None, facts: list = None, history:
             line_dogs = mentioned_dogs(fact, names)
             if not line_dogs or set(line_dogs) & set(focus_names):
                 lines.append(fact)
-    refund_ok = None
-    if "returns" in topics:
-        owned = days_owned([question] + list(reversed(_history_texts(history))))
-        if owned:
-            refund_ok = refund_allowed(owned[0])
-            line = refund_fact(*owned)
-            if refund_ok:  # the next step goes in the decided fact, so it is never skipped
-                line += f" To start it, the owner emails {SUPPORT_EMAIL} with the order number."
-            lines.append(line)
+    allowed = None
+    if topics & {"returns", "exchange"}:
+        line, allowed = _window_line(topics, question, history)
+        lines.append(line)
 
-    block = "Facts:\n" + ("\n".join(f"- {line}" for line in lines) if lines else "- (none needed)")
-    notes = notes_for(topics)
-    if refund_ok is False:  # no refund: do not offer the steps to start one, only the warranty
-        notes = [note for note in notes if not note.startswith(RETURN_STEPS)]
+    block = "Facts:\n" + "\n".join(f"- {line}" for line in lines)
+    # Off topic or unclear (no topic, no dog): give the model the list of what it can help with.
+    note_topics = topics if (topics or about_dogs) else {"scope"}
+    notes = notes_for(note_topics)
+    if allowed is False:  # no refund or exchange: do not offer the steps to start one, only the warranty
+        notes = [note for note in notes if not note.startswith((RETURN_STEPS, EXCHANGE_STEPS))]
     if notes:
         block += "\nKibbly help notes:\n" + "\n".join(f"- {note}" for note in notes)
     return block
@@ -187,11 +216,20 @@ def _prompt(question: str, dogs, facts, history) -> tuple:
     return context, f"{context}\n\nOwner: {question}"
 
 
-def _options(history, conversation):
+def _options(question, history, conversation):
     """The earlier turns: the server kept conversation (exact, so Ollama reuses its work) if there is
-    one, else the shown history the app sent."""
+    one, else the shown history the app sent. Longer answers are allowed only for step by step topics."""
     turns = list(conversation) if conversation is not None else history_messages(history)
-    return {"history": turns, "temperature": CHAT_TEMPERATURE, "max_tokens": CHAT_MAX_TOKENS}
+    tokens = LONG_TOKENS if topics_of(question) & LONG_TOPICS else SHORT_TOKENS
+    return {"history": turns, "temperature": CHAT_TEMPERATURE, "max_tokens": tokens}
+
+
+def instant_reply(question: str, dogs: list = None, owner_name: str = None, kcal_per_kg: int = None):
+    """Answers made in code, no model: safety first, then small talk, then meal plans. None otherwise."""
+    dogs = dogs or []
+    return (safety_reply(question)
+            or small_talk(question, owner_name, [d.get("name") for d in dogs if d.get("name")])
+            or (plan_reply(question, dogs, kcal_per_kg) if is_meal_plan(question) else None))
 
 
 def _remember(conversation, user: str, raw: str):
@@ -201,16 +239,17 @@ def _remember(conversation, user: str, raw: str):
 
 
 def ask(provider: LLMProvider, question: str, dogs: list = None, facts: list = None,
-        history: list = None, owner_name: str = None, conversation: list = None) -> dict:
+        history: list = None, owner_name: str = None, conversation: list = None, kcal_per_kg: int = None) -> dict:
     """conversation: the server kept turns of this chat (language/conversations.py); this turn is
-    appended to it on success. Small talk is not added, so the model's cached prompt stays valid."""
-    quick = small_talk(question, owner_name, [d.get("name") for d in (dogs or []) if d.get("name")])
+    appended to it on success. Answers made in code are not added, so the model's cached prompt stays
+    valid."""
+    quick = instant_reply(question, dogs, owner_name, kcal_per_kg)
     if quick:
         return {"answer": quick, "model": "template", "grounded_on": ""}
     context, user = _prompt(question, dogs, facts, history)
     gate = EmojiGate(emoji_allowed(topics_of(question), history))
     try:
-        raw = "".join(provider.generate_stream(SYSTEM, user, **_options(history, conversation)))
+        raw = "".join(provider.generate_stream(SYSTEM, user, **_options(question, history, conversation)))
         answer = clean_spacing(gate(tidy(raw)))
         if not answer:
             raise ValueError("empty answer")
@@ -221,10 +260,10 @@ def ask(provider: LLMProvider, question: str, dogs: list = None, facts: list = N
 
 
 def stream(provider: LLMProvider, question: str, dogs: list = None, facts: list = None,
-           history: list = None, owner_name: str = None, conversation: list = None):
-    """Yield the answer in pieces as it is written. Small talk comes back at once. A 'Kibbly:' label
-    at the start is held back and removed. Yields the fallback if the model fails before any text."""
-    quick = small_talk(question, owner_name, [d.get("name") for d in (dogs or []) if d.get("name")])
+           history: list = None, owner_name: str = None, conversation: list = None, kcal_per_kg: int = None):
+    """Yield the answer in pieces as it is written. Answers made in code come back at once. A 'Kibbly:'
+    label at the start is held back and removed. Yields the fallback if the model fails before any text."""
+    quick = instant_reply(question, dogs, owner_name, kcal_per_kg)
     if quick:
         yield quick
         return
@@ -232,7 +271,7 @@ def stream(provider: LLMProvider, question: str, dogs: list = None, facts: list 
     gate = EmojiGate(emoji_allowed(topics_of(question), history))
     head, started, raw = "", False, []
     try:
-        for piece in provider.generate_stream(SYSTEM, user, **_options(history, conversation)):
+        for piece in provider.generate_stream(SYSTEM, user, **_options(question, history, conversation)):
             raw.append(piece)
             piece = gate(piece)
             if not piece:

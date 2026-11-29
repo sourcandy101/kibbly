@@ -1195,6 +1195,8 @@ a {
   box-shadow: 0 1px 0 #fff inset, 0 10px 24px -20px rgba(46, 20, 51, 0.5);
   border-bottom-left-radius: 6px;
   line-height: 1.4;
+  white-space: pre-line; /* meal plans and step lists arrive with line breaks */
+  overflow-wrap: anywhere;
 }
 
 .bubble_msg.mine {

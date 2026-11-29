@@ -9,7 +9,8 @@ product. The support email and the return policy are placeholders for the protot
 from kibbly_ai.engines.policy import RETURN_WINDOW_DAYS, WARRANTY_YEARS
 
 SUPPORT_EMAIL = "support@kibbly.app"
-RETURN_STEPS = "To start a return"   # start of the note left out when code decides no refund
+RETURN_STEPS = "To start a return"      # start of the notes left out when code decides no refund
+EXCHANGE_STEPS = "To start an exchange"  # or no exchange
 
 NOTES = {
     "about": [
@@ -35,6 +36,16 @@ NOTES = {
         f"To start a return within the window, email {SUPPORT_EMAIL} with the order number. "
         "The assistant cannot process refunds itself.",
     ],
+    "exchange": [
+        f"Exchanges for another color or model are possible within {RETURN_WINDOW_DAYS} days of delivery, if the "
+        f"feeder is undamaged. After {RETURN_WINDOW_DAYS} days there is no exchange.",
+        f"To start an exchange within the window, email {SUPPORT_EMAIL} with the order number and the color or "
+        "model wanted. The assistant cannot process exchanges itself.",
+    ],
+    "scope": [
+        "The assistant can help with: the dogs' meals, weight and eating, the food level, adding dogs and setting "
+        "meal times, meal plans, fixing feeder problems, returns, exchanges, the warranty and Kibbly Club.",
+    ],
     "warranty": [
         f"Kibbly has a {WARRANTY_YEARS} year warranty: a hardware fault, including a broken camera, is repaired or "
         "replaced free.",
@@ -57,6 +68,8 @@ TOPIC_NOTES = {
     "setup": ["setup"],
     "hardware": ["hardware", "warranty"],
     "returns": ["returns", "warranty"],
+    "exchange": ["exchange", "warranty"],
+    "scope": ["scope"],
     "warranty": ["warranty", "support"],
     "support": ["support"],
     "plans": ["plans"],

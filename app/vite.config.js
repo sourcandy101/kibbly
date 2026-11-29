@@ -10,7 +10,11 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      // A new deploy replaces the old app at once: the new service worker takes over and the page
+      // reloads (registration in src/main.jsx), instead of waiting for a second visit.
       registerType: "autoUpdate",
+      injectRegister: false,
+      workbox: { skipWaiting: true, clientsClaim: true, cleanupOutdatedCaches: true },
       includeAssets: ["icon.svg"],
       manifest: {
         name: "Kibbly",
