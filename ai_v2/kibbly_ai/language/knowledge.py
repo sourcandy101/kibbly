@@ -1,34 +1,79 @@
-"""Kibbly help notes: the only product facts the assistant may use.
+"""Kibbly help notes: the only product facts the assistant may use, grouped by topic.
 
 Owned by the server, not the model, so the assistant cannot invent a feature, a price, a policy
-or a step. Keep every line true to the real product. Dog logs and the tank level come live from
-the app; this is the fixed part. Support contact and the return policy live here so the assistant
-can actually answer them instead of deflecting.
+or a step. Only the notes for the topics of a question are sent (language/routing.py): fewer
+notes means a faster answer and no reciting of unrelated lines. Keep every line true to the
+product. The support email and the return policy are placeholders for the prototype.
 """
 
-SUPPORT_EMAIL = "support@kibbly.app"
+from kibbly_ai.engines.policy import RETURN_WINDOW_DAYS, WARRANTY_YEARS
 
-HELP = [
-    # What it is
-    "Kibbly recognizes each dog by its face with the camera and serves each dog its own portion.",
-    "It stops a dog from eating another dog's meal, and calls each dog by name at mealtime in your recorded voice.",
-    "The app shows each dog's meals, the food tank level and whether the feeder is online, plus daily reports and this chat.",
-    # How to set up (name the exact place, not just 'the app')
-    "To add a dog, open the Dogs tab and tap Add a dog. To set meals and grams, open that dog and tap Meal times. To set who is called first, open the Calling order tab.",
-    "Kibbly suggests a feeding plan from the dog's weight, age and activity; you confirm or edit it.",
-    # Troubleshooting, with real steps
-    "If the camera is not working and you cannot see the dogs: 1) check the feeder has power and its light is on; 2) check it is on a 2.4 GHz WiFi and shows Online on the Today screen; 3) unplug it for ten seconds and plug it back in; 4) if it still fails, email " + SUPPORT_EMAIL + " for a repair or replacement under warranty.",
-    "If food does not come out: check the tank has food, check the outlet is not blocked, and restart the feeder. If it keeps jamming, email " + SUPPORT_EMAIL + ".",
-    "If the feeder shows Offline: check its power and your WiFi router. It reconnects on its own once WiFi is back.",
-    # Support, returns, warranty (so the bot answers, not deflects)
-    "Kibbly support: email " + SUPPORT_EMAIL + ". Support can troubleshoot, start a return, or arrange a repair.",
-    "Return policy: you can return Kibbly within 30 days of delivery for a full refund if it is undamaged. To start a return or refund, email " + SUPPORT_EMAIL + " with your order number.",
-    "Warranty: Kibbly has a 2 year warranty. A unit with a hardware fault, including a broken camera, is repaired or replaced free within the warranty.",
-    # Plans and limits
-    "Kibbly Club is an optional plan, about 15 DT a month, that adds saved video history and a vet report. The core features are free. Add on accessories cost about 39 to 99 DT.",
-    "Kibbly does not give medical advice. For any health concern, see a vet.",
-]
+SUPPORT_EMAIL = "support@kibbly.app"
+RETURN_STEPS = "To start a return"   # start of the note left out when code decides no refund
+
+NOTES = {
+    "about": [
+        "Kibbly recognizes each dog by its face with the camera and serves each dog its own portion.",
+        "It stops a dog from eating another dog's meal, and calls each dog by name at mealtime in the owner's recorded voice.",
+        "The app shows each dog's meals, the food tank level and whether the feeder is online, plus daily reports and this chat.",
+    ],
+    "setup": [
+        "To add a dog: Dogs tab, then Add a dog. To set meals and grams: open the dog, then Meal times. "
+        "To choose who is called first: Calling order tab.",
+        "Kibbly suggests a feeding plan from the dog's weight, age and activity; the owner confirms or edits it.",
+    ],
+    "hardware": [
+        "Camera not working: check the feeder has power and its light is on; check it is on a 2.4 GHz WiFi and shows "
+        "Online on the Today screen; unplug it for ten seconds and plug it back in.",
+        "Food not coming out: check the tank has food, check the outlet is not blocked, then restart the feeder.",
+        "Feeder Offline: check its power and the WiFi router. It reconnects on its own once WiFi is back.",
+        f"If a fix does not work, it is covered by the warranty: email {SUPPORT_EMAIL}.",
+    ],
+    "returns": [
+        f"Refunds are only possible within {RETURN_WINDOW_DAYS} days of delivery, if the feeder is undamaged. "
+        f"After {RETURN_WINDOW_DAYS} days there is no refund.",
+        f"To start a return within the window, email {SUPPORT_EMAIL} with the order number. "
+        "The assistant cannot process refunds itself.",
+    ],
+    "warranty": [
+        f"Kibbly has a {WARRANTY_YEARS} year warranty: a hardware fault, including a broken camera, is repaired or "
+        "replaced free.",
+    ],
+    "support": [
+        f"Kibbly support: {SUPPORT_EMAIL}. Support can troubleshoot, start a return, or arrange a repair.",
+    ],
+    "plans": [
+        "Kibbly Club is optional, about 15 DT a month, and adds saved video history and a vet report. "
+        "The core features are free. Accessories cost about 39 to 99 DT.",
+    ],
+    "health": [
+        "Kibbly cannot give medical advice. For a health problem, the owner should call a vet.",
+    ],
+}
+
+# Which note groups each question topic brings in.
+TOPIC_NOTES = {
+    "about": ["about"],
+    "setup": ["setup"],
+    "hardware": ["hardware", "warranty"],
+    "returns": ["returns", "warranty"],
+    "warranty": ["warranty", "support"],
+    "support": ["support"],
+    "plans": ["plans"],
+    "health": ["health"],
+}
+
+
+def notes_for(topics: set) -> list:
+    """The help notes for the given topics, each once, in a stable order."""
+    groups = []
+    for topic in sorted(topics):
+        for group in TOPIC_NOTES.get(topic, []):
+            if group not in groups:
+                groups.append(group)
+    return [note for group in groups for note in NOTES[group]]
 
 
 def help_notes() -> list:
-    return list(HELP)
+    """Every note, for tests and documentation."""
+    return [note for group in NOTES.values() for note in group]

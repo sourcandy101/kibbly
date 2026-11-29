@@ -30,6 +30,7 @@ from kibbly_ai.engines import age_in_months, decide, feeding_plan
 from kibbly_ai.engines import stats
 from kibbly_ai.language import chat as chat_module
 from kibbly_ai.language import report as report_module
+from kibbly_ai.language.conversations import ConversationStore
 from kibbly_ai.language.providers import make_provider
 from kibbly_ai.perception.recognizer import RecognitionSettings
 from kibbly_ai.storage import Storage, make_storage
@@ -58,13 +59,18 @@ class PlanRequest(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    """Ask Kibbly about one dog. The app may send the dog inline (preview mode) or a dog_id
-    the server loads from storage. facts are extra log lines the app already shows."""
+    """Ask Kibbly. The app sends every dog's profile (dogs), today's meal and feeder lines (facts),
+    the last few messages (history) and the owner's first name. A single dog or a dog_id the server
+    loads from storage are also accepted."""
 
     question: str = Field(min_length=1, max_length=400)
+    dogs: list[dict] = Field(default_factory=list)
     dog: dict | None = None
     dog_id: str | None = None
     facts: list[str] = Field(default_factory=list)
+    history: list[dict] = Field(default_factory=list)
+    owner_name: str | None = Field(default=None, max_length=40)
+    conversation_id: str | None = Field(default=None, max_length=64)   # keeps follow ups fast
 
 
 class ReportRequest(BaseModel):
@@ -113,6 +119,7 @@ def create_app(settings: Settings = None, storage: Storage = None,
     app.state.settings = settings
     app.state.storage = storage
     app.state.recognizer = None  # cached after the first recognition call
+    app.state.conversations = ConversationStore()
 
     def get_recognizer():
         if app.state.recognizer is None:
@@ -224,41 +231,47 @@ def create_app(settings: Settings = None, storage: Storage = None,
             "age_months": age_in_months(doc["birth_month"], today) if doc.get("birth_month") else None,
         }
 
-    def resolve_dog(body: ChatRequest):
-        """The focused dog (or None for the home assistant) and the facts to ground on. A dog_id is
-        loaded from storage with its recent meals; an inline dog and facts are used as sent."""
-        dog, facts = body.dog, list(body.facts)
-        if dog is None and body.dog_id:
+    def resolve_dogs(body: ChatRequest):
+        """Every dog's profile and the facts to ground on. A dog_id is loaded from storage with its
+        recent meals; inline dogs and facts are used as sent."""
+        dogs, facts = list(body.dogs), list(body.facts)
+        if body.dog and body.dog.get("name") not in {d.get("name") for d in dogs}:
+            dogs.insert(0, body.dog)
+        if body.dog_id:
             doc = storage.get("dogs", body.dog_id)
             if doc is None:
                 raise HTTPException(status_code=404, detail=f"no dog {body.dog_id}")
-            dog = dog_from_doc(doc)
+            dogs.insert(0, dog_from_doc(doc))
             # Ground on the dog's own recent meals, newest first.
             meals = sorted(storage.query("meals", dog_id=body.dog_id),
                            key=lambda m: m.get("scheduled_at", ""), reverse=True)[:6]
             for meal in meals:
                 facts.append(f"{doc.get('name', body.dog_id)} {meal.get('scheduled_at', '')}: "
                              f"{meal.get('status')}, ate {meal.get('grams_eaten')} of {meal.get('grams_dispensed')} g")
-        return dog, facts
+        return dogs, facts
+
+    def conversation_for(body: ChatRequest):
+        return app.state.conversations.get(body.conversation_id) if body.conversation_id else None
 
     @app.post("/chat")
     def chat(body: ChatRequest):
-        """Ask Kibbly about the dogs or the feeder, grounded in the facts and the help notes. Needs a
-        running model (Ollama by default); if it is unreachable the answer is a plain fallback."""
-        dog, facts = resolve_dog(body)
-        answer = chat_module.ask(provider_factory(), dog, body.question, facts)
-        return {"dog": dog.get("name") if dog else "Kibbly", **answer}
+        """Ask Kibbly about the dogs or the feeder. Small talk is answered instantly; anything else is
+        grounded in the facts and help notes the question needs. With a conversation_id, follow ups
+        reuse the model's earlier work and come back faster. If the model is unreachable the answer
+        is a plain fallback."""
+        dogs, facts = resolve_dogs(body)
+        return chat_module.ask(provider_factory(), body.question, dogs, facts, body.history, body.owner_name,
+                               conversation_for(body))
 
     @app.post("/chat/stream")
     def chat_stream(body: ChatRequest):
-        """Same as /chat, but streams the answer as plain text while the model writes it, so a slow
-        local model shows words within a second or two instead of one long wait."""
-        dog, facts = resolve_dog(body)
-        provider = provider_factory()
+        """Same as /chat, but streams the answer as plain text while the model writes it."""
+        dogs, facts = resolve_dogs(body)
+        provider, conversation = provider_factory(), conversation_for(body)
 
         def pieces():
-            for piece in chat_module.stream(provider, dog, body.question, facts):
-                yield piece
+            yield from chat_module.stream(provider, body.question, dogs, facts, body.history, body.owner_name,
+                                          conversation)
 
         return StreamingResponse(pieces(), media_type="text/plain; charset=utf-8")
 

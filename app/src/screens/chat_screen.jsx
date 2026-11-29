@@ -1,27 +1,66 @@
 import { useEffect, useRef, useState } from "react";
 import Icon, { Mark } from "../components/icons.jsx";
 import { DEFAULT_SERVER, getServerUrl, setServerUrl, streamKibbly } from "../data/ai.js";
-import { buildTodayMeals } from "../logic/today_meals.js";
+import { buildTodayMeals, summarizeToday } from "../logic/today_meals.js";
 
 const SUPPORT_EMAIL = "support@kibbly.app";
+const HISTORY_MESSAGES = 4;
 
-// Every dog's meals today plus the live feeder state, sent on every question so the one assistant
-// can answer about any dog by name, compare them, or answer about the device.
-function homeFacts(data) {
+// "amira.s@mail.com" -> "Amira", as on the Today screen.
+function firstName(email = "") {
+  const first = email.split(/[@._+\d-]/)[0];
+  return first ? first.charAt(0).toUpperCase() + first.slice(1) : null;
+}
+
+function ageMonths(birthMonth) {
+  if (!birthMonth) return null;
+  const [year, month] = birthMonth.split("-").map(Number);
+  const now = new Date();
+  return Math.max(0, (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month));
+}
+
+function newConversationId() {
+  return globalThis.crypto?.randomUUID?.() ?? `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+// What the server grounds answers on: every dog's profile with today's totals (the server picks the
+// ones a question needs and does any math), today's meal lines, and the live feeder state.
+function homeContext(data) {
   const rows = buildTodayMeals(data.dogs, data.schedules, data.meals, data.home.timezone);
+  const dogs = data.dogs.map((dog) => {
+    const today = summarizeToday(rows.filter((row) => row.dog_id === dog.dog_id));
+    return {
+      name: dog.name,
+      sex: dog.sex,
+      breed: dog.breed,
+      weight_kg: dog.current_weight_kg,
+      age_months: ageMonths(dog.birth_month),
+      eaten_today_g: today.eaten_grams,
+      planned_today_g: today.planned_grams,
+    };
+  });
   const facts = rows.map((row) =>
     row.grams_dispensed != null
       ? `${row.dog_name} ${row.local_time} ${row.label}: ${row.status}, ate ${row.grams_eaten} of ${row.grams_dispensed} g.`
       : `${row.dog_name} ${row.local_time} ${row.label}: ${row.status}, ${row.planned_grams} g planned.`,
   );
-  data.dogs.forEach((dog) => facts.push(`${dog.name} is a ${dog.breed} and weighs ${dog.current_weight_kg} kg.`));
   const feeder = data.home?.feeder ?? {};
   if (feeder.tank_grams_estimate != null && feeder.tank_capacity_grams) {
     const percent = Math.round((feeder.tank_grams_estimate / feeder.tank_capacity_grams) * 100);
-    facts.push(`Food tank: ${percent} percent (${feeder.tank_grams_estimate} of ${feeder.tank_capacity_grams} g).`);
+    // Worded so the amount left cannot be read as the amount used.
+    facts.push(`Food tank: ${feeder.tank_grams_estimate} g of food left, ${percent} percent full (it holds ${feeder.tank_capacity_grams} g).`);
   }
   if (feeder.wifi_status) facts.push(`Feeder status: ${feeder.wifi_status}.`);
-  return facts;
+  return { dogs, facts };
+}
+
+// The last few shown messages, for the server's topic and refund checks (welcome and errors left out).
+function recentHistory(messages) {
+  return messages
+    .slice(1)
+    .filter((message) => !message.error && !message.pending && message.text)
+    .slice(-HISTORY_MESSAGES)
+    .map((message) => ({ role: message.role === "you" ? "user" : "assistant", text: message.text }));
 }
 
 const SUGGESTIONS = ["My feeder is not working", "What is your return policy?", "How much food is left?"];
@@ -56,10 +95,12 @@ function Bubble({ message }) {
   );
 }
 
-export default function ChatScreen({ data }) {
+export default function ChatScreen({ data, user }) {
+  const name = firstName(user?.email);
   const [messages, setMessages] = useState([
-    { role: "kibbly", text: "Hi, I'm Kibbly. Ask me about your dogs, the food level, setup, or anything about your feeder." },
+    { role: "kibbly", text: `Hello${name ? ` ${name}` : ""}! 👋 How can Kibbly help you today?` },
   ]);
+  const conversationId = useRef(newConversationId());
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -81,6 +122,7 @@ export default function ChatScreen({ data }) {
     const question = (text ?? input).trim();
     if (!question || pending) return;
     setInput("");
+    const history = recentHistory(messages);
     setMessages((current) => [
       ...current,
       { role: "you", text: question },
@@ -89,7 +131,14 @@ export default function ChatScreen({ data }) {
     setPending(true);
     try {
       let answer = "";
-      await streamKibbly({ dog: null, question, facts: homeFacts(data) }, (piece) => {
+      const payload = {
+        question,
+        ...homeContext(data),
+        history,
+        owner_name: name,
+        conversation_id: conversationId.current,
+      };
+      await streamKibbly(payload, (piece) => {
         answer += piece;
         setLast({ text: answer, pending: false });
       });

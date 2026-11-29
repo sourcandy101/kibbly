@@ -61,7 +61,7 @@ export default function App() {
       screen = <CallingOrderScreen {...shared} />;
       break;
     case "chat":
-      screen = <ChatScreen {...shared} />;
+      screen = <ChatScreen {...shared} user={user} />;
       break;
     default:
       screen = <HomeScreen {...shared} user={user} onSignOut={handleSignOut} />;

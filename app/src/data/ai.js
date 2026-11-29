@@ -24,12 +24,13 @@ function base() {
   return getServerUrl().replace(/\/+$/, "");
 }
 
-// Ask Kibbly about one dog, non streaming. Throws on a network or server error.
-export async function askKibbly({ dog, question, facts }) {
+// Ask Kibbly, non streaming. payload: question, dogs, facts, history, owner_name, conversation_id.
+// Throws on a network or server error.
+export async function askKibbly(payload) {
   const response = await fetch(`${base()}/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, dog, facts }),
+    body: JSON.stringify(payload),
   });
   if (!response.ok) {
     throw new Error(`The Kibbly server answered ${response.status}.`);
@@ -37,13 +38,13 @@ export async function askKibbly({ dog, question, facts }) {
   return response.json();
 }
 
-// Stream the answer as the local model writes it, so words show within a second or two.
+// Stream the answer as the model writes it (same payload as askKibbly).
 // Calls onChunk(textPiece) for each piece. Throws on a network or server error.
-export async function streamKibbly({ dog, question, facts }, onChunk) {
+export async function streamKibbly(payload, onChunk) {
   const response = await fetch(`${base()}/chat/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, dog, facts }),
+    body: JSON.stringify(payload),
   });
   if (!response.ok || !response.body) {
     throw new Error(`The Kibbly server answered ${response.status}.`);

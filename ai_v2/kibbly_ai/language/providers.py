@@ -17,9 +17,12 @@ class LLMProvider:
     def generate(self, system: str, user: str, json_output: bool = True) -> str:
         raise NotImplementedError
 
-    def generate_stream(self, system: str, user: str):
-        """Yield the answer in pieces as it is written. The default yields it in one piece,
-        so providers without real streaming (and the fake) still work."""
+    def generate_stream(self, system: str, user: str, history: list = None,
+                        temperature: float = None, max_tokens: int = None):
+        """Yield the answer in pieces as it is written. history is earlier chat turns
+        ({"role": "user" or "assistant", "content": ...}); temperature and max_tokens override the
+        defaults for this call. The default yields the whole answer in one piece and ignores the
+        options, so providers without real streaming (and the fake) still work."""
         yield self.generate(system, user, json_output=False)
 
 
@@ -55,14 +58,21 @@ class OllamaProvider(LLMProvider):
             raise ProviderError(f"Ollama not reachable at {self.url}: {exc}") from exc
         return payload["message"]["content"]
 
-    def generate_stream(self, system: str, user: str):
-        """Stream the answer token by token, so the app can show it as it is written."""
+    def generate_stream(self, system: str, user: str, history: list = None,
+                        temperature: float = None, max_tokens: int = None):
+        """Stream the answer token by token, so the app can show it as it is written.
+        The system prompt comes first and never changes, so Ollama reuses its cached work
+        between questions; only the history and the new message are processed each time."""
+        messages = [{"role": "system", "content": system}, *(history or []), {"role": "user", "content": user}]
         body = {
             "model": self.model,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "messages": messages,
             "stream": True,
             "keep_alive": self.keep_alive,
-            "options": {"temperature": self.temperature, "num_predict": self.num_predict},
+            "options": {
+                "temperature": self.temperature if temperature is None else temperature,
+                "num_predict": self.num_predict if max_tokens is None else max_tokens,
+            },
         }
         if self.model.startswith("qwen"):
             body["think"] = False
