@@ -2,7 +2,7 @@
 
 STM32 test program for the motor: the DRV8825 on its carrier board turns the NEMA 17 one turn forward, one turn back, rests, and repeats. Wiring and the checks before the first power on: [circuit 1](../../../hardware/circuits_by_part/01_stepper_motor_drv8825/README.md).
 
-Written on 28 November 2026; not yet run on the board.
+Written on 28 November 2026. Run on the board on 30 November 2026: the signals are right and a second motor turns as expected (the first motor was faulty); see the [test record](../../../hardware/03_component_tests/stepper_motor_drv8825.md).
 
 ## Steps
 

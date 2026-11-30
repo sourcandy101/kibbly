@@ -58,4 +58,4 @@ The top + rail is the 5 V rail. For the tests it is fed by the Nucleo 5V pin (wi
 
 1. Point the sensor at a wall 50 cm away: the reading must be about 50 cm.
 2. Move a hand closer: below 40 cm the program reports "animal present".
-3. The test program and the results table come with the step 3 test file for this part.
+3. Test program: [firmware/tests/ultrasonic_hc_sr04](../../../firmware/tests/ultrasonic_hc_sr04/README.md). Results: [test record](../../03_component_tests/ultrasonic_hc_sr04.md).
