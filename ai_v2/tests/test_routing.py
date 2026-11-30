@@ -62,4 +62,5 @@ def test_meal_plan_and_exchange_detection():
 def test_refund_window():
     assert policy.refund_allowed(14) and policy.refund_allowed(30)
     assert not policy.refund_allowed(90)
-    assert "NOT possible" in policy.refund_fact(90, "3 months")
+    assert "no, a full refund is not possible" in policy.refund_fact(90, "3 months")
+    assert "yes, a full refund is possible" in policy.refund_fact(14, "2 weeks")

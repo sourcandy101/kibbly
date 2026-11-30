@@ -36,6 +36,27 @@ Model comparison with the same prompt and cases:
 
 Decision: keep gemma3:4b. The smaller model is faster but invents facts.
 
+## Second round (29 and 30 November 2026): 25 cases
+
+The owner's second test added 12 cases: who are my dogs, an unknown dog (Bruno), a disturbing message, off
+topic, a refund after 5 years, a correction ("I'm joking, I got it yesterday, I want a new color"), a refund
+with no date, a refund after 20 days, meal plans, and "schedule meal". Changes:
+
+| Problem | Fix | Where |
+|---|---|---|
+| Did not know the owner's dogs | The list of dogs is in every prompt | `chat.roster_line` |
+| Disturbing message reached the model | Fixed reply in code | `routing.safety_reply` |
+| "I don't know how to create a meal plan" | Plan calculated by the nutrition engine, written from a template, no model | `plan_reply.py` |
+| "yesterday" not understood, older "5 years" used | Relative times; the newest mention wins | `routing.days_owned` |
+| No exchange policy; past the warranty still offered a repair | Exchange window and warranty end decided in code | `engines/policy.py` |
+| Refund with no date started with "Sorry" | Asks when Kibbly was delivered (not for a policy question) | `chat._window_line` |
+| An exchange decided yes was answered no (copied an earlier "Sorry") | The decision is written as "DECISION, follow it: yes ..." | `policy.window_fact` |
+| Too short after the first fixes | Adaptive length: short for facts, steps for how-to, fixes, refunds, exchanges | `chat.SYSTEM`, `LONG_TOPICS` |
+
+Result on gemma3:4b: **24/25 cases, 193/194 checks**, average 22.2 s per model answer. The one failure was
+the check, not the answer: "I don't know the weather, I only help with Biscuit and Mochi" (the check now also
+accepts the dogs' names).
+
 ## Speed: where the time goes
 
 Measured with Ollama's own timings on one question:

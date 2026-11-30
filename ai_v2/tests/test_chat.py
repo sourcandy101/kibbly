@@ -48,7 +48,7 @@ def test_health_question_brings_the_vet_note_but_not_support():
 
 def test_refund_after_three_months_is_decided_in_code():
     block = context("i want to return kibbly after 3 month use how do i proceed?")
-    assert "a full refund is NOT possible" in block
+    assert "DECISION, follow it: no, a full refund is not possible" in block
     assert "To start a return" not in block  # no steps to start a refund that cannot happen
     assert "warranty" in block
     assert "Biscuit has eaten" not in block  # no dog facts on a purchase question
@@ -57,13 +57,18 @@ def test_refund_after_three_months_is_decided_in_code():
 def test_refund_follow_up_uses_the_duration_from_memory():
     history = [{"role": "user", "text": "i want to return kibbly after 3 month use"},
                {"role": "assistant", "text": "Sorry, no."}]
-    assert "a full refund is NOT possible" in context("schedule a refund for me", history)
+    assert "no, a full refund is not possible" in context("schedule a refund for me", history)
 
 
 def test_refund_within_two_weeks_is_allowed_with_the_next_step():
     block = context("can i get a refund? i bought it 2 weeks ago")
-    assert "a full refund IS possible" in block
-    assert "To start it, the owner emails support@kibbly.app" in block
+    assert "yes, a full refund is possible" in block
+    assert "Tell the owner to email support@kibbly.app" in block
+
+
+def test_asking_about_the_policy_does_not_ask_when():
+    block = context("what is your return policy")
+    assert "Ask when" not in block and "Refunds are only possible within 30 days" in block
 
 
 def test_comparison_is_computed_in_code_and_comes_first():
@@ -122,8 +127,8 @@ def test_correction_beats_the_earlier_duration():
     history = [{"role": "user", "text": "refund please, i got this feeder 5 years ago"},
                {"role": "assistant", "text": "Sorry, no."}]
     block = context("im joking i got it yesterday i want a new feeder a new color", history)
-    assert "an exchange for another color or model IS possible" in block
-    assert "To start it, the owner emails support@kibbly.app" in block
+    assert "yes, an exchange for another color or model is possible" in block
+    assert "Tell the owner to email support@kibbly.app with the order number and the color or model wanted" in block
 
 
 def test_past_the_warranty_offers_no_repair():

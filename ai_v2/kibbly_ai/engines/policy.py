@@ -23,14 +23,17 @@ def under_warranty(days_owned: int) -> bool:
 
 
 def window_fact(days_owned: int, said_as: str, kind: str = "refund") -> str:
-    """A plain sentence the model can repeat, with the decision already made."""
+    """The decision, already made, written as an instruction. A small model follows an explicit
+    "DECISION ... follow it" line even when the earlier conversation said the opposite (measured:
+    a plain fact lost to an earlier "Sorry" in the chat history)."""
     what = KINDS[kind]
-    owned = f"The owner has had Kibbly for {said_as}"
+    owned = f"the owner got Kibbly {said_as} ago"
     if refund_allowed(days_owned):
-        return f"{owned}, which is within the {RETURN_WINDOW_DAYS} day window: {what} IS possible if it is undamaged."
-    fact = f"{owned}, which is past the {RETURN_WINDOW_DAYS} day window: {what} is NOT possible."
+        return (f"DECISION, follow it: yes, {what} is possible, because {owned}, within the "
+                f"{RETURN_WINDOW_DAYS} day window (it must be undamaged).")
+    fact = f"DECISION, follow it: no, {what} is not possible, because {owned}, past the {RETURN_WINDOW_DAYS} day window."
     if under_warranty(days_owned):
-        return fact + f" Only a hardware fault can be repaired or replaced free under the {WARRANTY_YEARS} year warranty."
+        return fact + f" Offer the {WARRANTY_YEARS} year warranty instead: a hardware fault is repaired or replaced free."
     return fact + f" The {WARRANTY_YEARS} year warranty has also ended."
 
 

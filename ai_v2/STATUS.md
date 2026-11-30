@@ -36,6 +36,9 @@ Chat and reports need Ollama running with gemma3:4b. Docs at http://localhost:80
 Owner app is at https://sourcandy101.github.io/kibbly/ (built and deployed by `.github/workflows/deploy_app.yml`
 on every push to main touching `app/`; the local network blocks npm, so never build it on the laptop). The
 app's Ask tab calls this server; address is editable in the tab (default http://localhost:8000).
+Design (approved 30 November): simplified pastel, sidebar and dashboard on a PC (Ask Kibbly panel beside Today
+from 1280 px), bottom bar on a phone, loading screen with trotting dogs, dogs run in on the welcome screen.
+Preview canvas: https://claude.ai/artifact/8SsFCAiaPBha1g2CeBM6zG. The app updates itself after each deploy.
 
 ## Decisions
 
@@ -51,11 +54,8 @@ app's Ask tab calls this server; address is editable in the tab (default http://
 
 ## Next
 
-0. **First thing:** rerun `.venv\Scripts\python.exe -m evaluation.chat.evaluate_chat` (now 25 cases, about 8 min).
-   The 29 November changes (dog list in every prompt, fixed reply for disturbing messages, meal plans
-   calculated in code by `language/plan_reply.py`, exchanges and "yesterday" handled in `engines/policy.py` and
-   `routing.py`, adaptive answer length, app self update) pass all unit tests, but the live run was cut short
-   by a shutdown. Fix any failing case, then update `evaluation/chat/README.md` with the new numbers.
+0. Chat evaluation is current: 24/25 cases on 30 November (`evaluation/chat/README.md`). Rerun it after any
+   change to `language/` or `engines/policy.py`.
 
 1. `POST /dogs/{dog_id}/enroll` (the only missing step 7 endpoint): build a dog's gallery from uploaded
    photos/video (reuse `perception/enrollment.py` and `tools/enroll.py`).

@@ -54,6 +54,8 @@ DEVICE_PREFIXES = ("Food tank", "Feeder status")
 PRONOUNS = {"female": "she/her", "male": "he/him"}
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿️]")
 SERIOUS = {"returns", "exchange", "hardware", "health", "warranty", "support"}   # no emoji on these
+# A question about the policy itself, not a request to use it.
+POLICY_QUESTION = r"\bpolic(y|ies)\b|\b(what|how) (is|are|does|do) (your|the|kibbly'?s?) (return|refund|exchange)"
 
 
 def emoji_allowed(topics: set, history: list) -> bool:
@@ -138,12 +140,15 @@ def _window_line(topics: set, question: str, history: list):
     kind = "exchange" if "exchange" in topics else "refund"
     owned = days_owned([question] + list(reversed(_history_texts(history))))
     if not owned:
+        if re.search(POLICY_QUESTION, question, re.IGNORECASE):
+            return None, None   # asking about the policy itself: the notes answer it, no need to ask when
         return (f"The owner did not say when Kibbly was delivered. Ask when, and say {kind}s are possible within "
                 f"{RETURN_WINDOW_DAYS} days of delivery if it is undamaged."), None
     allowed = refund_allowed(owned[0])
     line = window_fact(owned[0], owned[1], kind)
-    if allowed:  # the next step goes in the decided fact, so it is never skipped
-        line += f" To start it, the owner emails {SUPPORT_EMAIL} with the order number."
+    if allowed:  # the next step goes in the decision, so it is never skipped
+        wanted = " and the color or model wanted" if kind == "exchange" else ""
+        line += f" Tell the owner to email {SUPPORT_EMAIL} with the order number{wanted}."
     return line, allowed
 
 
@@ -179,7 +184,8 @@ def build_context(question: str, dogs: list = None, facts: list = None, history:
     allowed = None
     if topics & {"returns", "exchange"}:
         line, allowed = _window_line(topics, question, history)
-        lines.append(line)
+        if line:
+            lines.append(line)
 
     block = "Facts:\n" + "\n".join(f"- {line}" for line in lines)
     # Off topic or unclear (no topic, no dog): give the model the list of what it can help with.

@@ -21,13 +21,13 @@ from kibbly_ai.language.providers import make_provider
 HERE = pathlib.Path(__file__).resolve().parent
 
 
-def run(runs: int, model: str = None):
+def run(runs: int, model: str = None, only: list = None):
     settings = load_settings()
     if model:
         settings = dataclasses.replace(settings, model=model)
     provider = make_provider(settings)
     rows = []
-    for case in CASES:
+    for case in [c for c in CASES if not only or c["id"] in only]:
         for run_index in range(runs):
             start = time.perf_counter()
             result = chat.ask(provider, case["question"], SAMPLE_DOGS, SAMPLE_FACTS, case.get("history"), OWNER)
@@ -80,6 +80,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--model", help="Ollama model to test instead of the configured one, e.g. gemma3:1b")
+    parser.add_argument("--cases", help="comma separated case ids to run only those (results are not saved)")
     args = parser.parse_args()
-    rows, model = run(args.runs, args.model)
-    write(rows, model)
+    only = [c.strip() for c in args.cases.split(",")] if args.cases else None
+    rows, model = run(args.runs, args.model, only)
+    if only:
+        print(f"\n{sum(1 for r in rows if not r['failed'])}/{len(rows)} selected cases passed (not saved)")
+    else:
+        write(rows, model)
