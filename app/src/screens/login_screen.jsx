@@ -20,36 +20,52 @@ export default function LoginScreen({ onSignedIn }) {
   };
 
   return (
-    <main className="login">
-      <div className="login_art" aria-hidden="true">
-        <span className="pedestal" />
-        <DogFigure color="butter" mood="happy" className="login_dog login_dog_back" />
-        <DogFigure color="blue" mood="excited" className="login_dog login_dog_front" />
-        <span className="bubble">Dinner?</span>
-      </div>
-      <h1 className="wordmark">
-        <Mark />
-        kibbly
-      </h1>
-      <p className="login_tagline">Knows every dog. Feeds every dog.</p>
-      <form onSubmit={handleSubmit} noValidate className="card login_form">
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="off"
-          inputMode="email"
-          value={email}
-          onChange={setEmail}
-          error={error}
-        />
-        <button type="submit" className="button button_primary button_wide">
-          Open preview
-        </button>
-      </form>
-      <p className="login_note">
-        This preview has no real accounts, so any test email works. Sign in with a password comes once accounts are
-        linked.
-      </p>
+    <main className="welcome">
+      <section className="welcome_art">
+        {/* The dogs run in from both sides, sit, and ask for dinner. */}
+        <div className="welcome_stage" aria-hidden="true">
+          <span className="pedestal" />
+          <span className="run_left">
+            <span className="settle">
+              <DogFigure color="butter" trot wag />
+            </span>
+          </span>
+          <span className="run_right">
+            <span className="settle">
+              <DogFigure color="blue" mood="excited" trot wag />
+            </span>
+          </span>
+          <span className="bubble">Dinner?</span>
+        </div>
+        <p className="welcome_tagline pc_only">Knows every dog. Feeds every dog.</p>
+        <p className="muted welcome_blurb pc_only">
+          Kibbly recognizes each dog, serves it its own portion and tells you how every meal went.
+        </p>
+      </section>
+
+      <section className="welcome_side">
+        <form onSubmit={handleSubmit} noValidate className="welcome_form">
+          <h1 className="wordmark">
+            <Mark />
+            kibbly
+          </h1>
+          <p className="welcome_tagline phone_only">Knows every dog. Feeds every dog.</p>
+          <p className="welcome_hello pc_only">Welcome</p>
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="off"
+            inputMode="email"
+            value={email}
+            onChange={setEmail}
+            error={error}
+          />
+          <button type="submit" className="button button_primary button_wide">
+            Continue
+          </button>
+          <p className="muted small welcome_note">Preview: any email works, no password yet.</p>
+        </form>
+      </section>
     </main>
   );
 }

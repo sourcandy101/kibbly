@@ -79,15 +79,20 @@ function Face({ mood }) {
   );
 }
 
-export function DogFigure({ color = "butter", mood = "happy", className = "" }) {
+// trot: legs swing and the body bobs (loading screen, parade, welcome run in).
+// wag: the tail wags. Both stop for people who ask for reduced motion (styles.css).
+export function DogFigure({ color = "butter", mood = "happy", className = "", trot = false, wag = false }) {
   const { body, ear } = DOG_COLORS[color] ?? DOG_COLORS.butter;
+  const classes = ["dog_figure", trot && "trotting", wag && "wagging", className].filter(Boolean).join(" ");
   return (
-    <svg viewBox="0 0 200 210" aria-hidden="true" className={`dog_figure ${className}`}>
+    <svg viewBox="0 0 200 210" aria-hidden="true" className={classes}>
       <ellipse cx="100" cy="200" rx="64" ry="8" fill={INK} opacity=".13" />
       <path className="dog_tail" d="M132 180 C158 176 170 156 161 132" fill="none" stroke={body} strokeWidth="13" strokeLinecap="round" />
       <path d="M60 199 C54 160 66 124 100 122 C134 124 146 160 140 199 Z" fill={body} />
       <path d="M89 146 q11 9 22 0 q-3 20 -11 25 q-8 -5 -11 -25z" fill="#fff" opacity=".5" />
-      <path d="M66 186 q4 -16 18 -19 M134 186 q-4 -16 -18 -19 M86 170 V197 M114 170 V197 M80 198 h10 M110 198 h10" {...line} />
+      <path d="M66 186 q4 -16 18 -19 M134 186 q-4 -16 -18 -19" {...line} />
+      <path className="leg_a" d="M86 170 V197 M80 198 h10" {...line} />
+      <path className="leg_b" d="M114 170 V197 M110 198 h10" {...line} />
       <rect x="56" y="44" width="88" height="86" rx="40" fill={body} />
       <path d="M62 58 C40 55 31 92 43 112 C51 125 66 113 66 92 Z" fill={ear} />
       <path d="M138 58 C160 55 169 92 157 112 C149 125 134 113 134 92 Z" fill={ear} />

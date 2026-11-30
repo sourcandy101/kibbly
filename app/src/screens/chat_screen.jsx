@@ -100,7 +100,7 @@ function Bubble({ message }) {
   );
 }
 
-export default function ChatScreen({ data, user }) {
+export default function ChatScreen({ data, user, variant = "page" }) {
   const name = firstName(user?.email);
   const [messages, setMessages] = useState([
     { role: "kibbly", text: `Hello${name ? ` ${name}` : ""}! 👋 How can Kibbly help you today?` },
@@ -113,7 +113,8 @@ export default function ChatScreen({ data, user }) {
   const listEnd = useRef(null);
 
   useEffect(() => {
-    listEnd.current?.scrollIntoView({ behavior: "smooth" });
+    // Only once the chat has started, and only as far as needed, so opening Today never jumps the page.
+    if (messages.length > 1) listEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, pending]);
 
   const setLast = (patch) =>
@@ -167,15 +168,17 @@ export default function ChatScreen({ data, user }) {
     setShowSettings(false);
   };
 
+  // variant "panel": the side panel next to Today on a wide screen (its own scroll, an h2 under the page's h1).
+  const Title = variant === "panel" ? "h2" : "h1";
   return (
-    <div className="chat">
+    <div className={variant === "panel" ? "chat chat_panel" : "chat"}>
       <header className="page_header">
-        <h1 className="chat_title">
+        <Title className="chat_title">
           <span className="kibbly_mark">
             <Mark />
           </span>
           Ask Kibbly
-        </h1>
+        </Title>
         <button
           type="button"
           className="icon_button"
