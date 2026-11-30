@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/fraunces/full.css";
 import "@fontsource-variable/fraunces/full-italic.css";
-import "@fontsource-variable/nunito-sans";
+// Body text uses the device's own font (SF on Apple, Segoe on Windows); Fraunces is for headings only.
 import { registerSW } from "virtual:pwa-register";
 import App from "./app.jsx";
 import "./styles.css";

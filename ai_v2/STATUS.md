@@ -36,8 +36,11 @@ Chat and reports need Ollama running with gemma3:4b. Docs at http://localhost:80
 Owner app is at https://sourcandy101.github.io/kibbly/ (built and deployed by `.github/workflows/deploy_app.yml`
 on every push to main touching `app/`; the local network blocks npm, so never build it on the laptop). The
 app's Ask tab calls this server; address is editable in the tab (default http://localhost:8000).
-Design (approved 30 November): simplified pastel, sidebar and dashboard on a PC (Ask Kibbly panel beside Today
-from 1280 px), bottom bar on a phone, loading screen with trotting dogs, dogs run in on the welcome screen.
+Design (approved 30 November, then polished against Apple's HIG the same day): one white page with no boxes
+(structure from headings, space and hairlines), no status pills (a grey check for eaten, dimmed for later,
+color only for problems), Fraunces for headings and figures and the device font for text, sidebar and dashboard
+on a PC (Ask Kibbly panel beside Today from 1280 px), tab bar on a phone, loading screen with trotting dogs,
+dogs run in on the welcome screen.
 Preview canvas: https://claude.ai/artifact/8SsFCAiaPBha1g2CeBM6zG. The app updates itself after each deploy.
 
 ## Decisions

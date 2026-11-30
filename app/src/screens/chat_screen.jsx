@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import Icon, { Mark } from "../components/icons.jsx";
+import Icon from "../components/icons.jsx";
 import { DEFAULT_SERVER, getServerUrl, setServerUrl, streamKibbly } from "../data/ai.js";
 import { buildTodayMeals, summarizeToday } from "../logic/today_meals.js";
 
@@ -75,17 +75,8 @@ function Bubble({ message }) {
   const dots = !mine && message.pending && !message.text;
   return (
     <li className={mine ? "bubble_row mine" : "bubble_row"}>
-      {!mine &&
-        (message.error ? (
-          <span className="kibbly_mark warn">
-            <Icon name="alert" />
-          </span>
-        ) : (
-          <span className="kibbly_mark">
-            <Mark />
-          </span>
-        ))}
       <div className={`bubble_msg ${mine ? "mine" : message.error ? "error" : ""} ${dots ? "typing" : ""}`}>
+        {message.error && <Icon name="alert" className="icon bubble_alert" />}
         {dots ? (
           <>
             <i></i>
@@ -172,13 +163,11 @@ export default function ChatScreen({ data, user, variant = "page" }) {
   const Title = variant === "panel" ? "h2" : "h1";
   return (
     <div className={variant === "panel" ? "chat chat_panel" : "chat"}>
-      <header className="page_header">
-        <Title className="chat_title">
-          <span className="kibbly_mark">
-            <Mark />
-          </span>
-          Ask Kibbly
-        </Title>
+      <header className="page_header chat_head">
+        <div>
+          <Title className="chat_title">Ask Kibbly</Title>
+          <p className="muted small">Answers from your dogs' meals and the Kibbly guide</p>
+        </div>
         <button
           type="button"
           className="icon_button"
