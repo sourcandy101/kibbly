@@ -19,7 +19,7 @@ OD = BORE_D + 2 * WALL
 PLATE_T, GAP = 5.0, 3.0               # motor plate, and the gap between it and the auger hub
 Z_PLATE0, Z_PLATE1 = -GAP - PLATE_T, -GAP
 NEMA, NEMA_HOLES, NEMA_BOSS = 42.3, 31.0, 22.0
-NEMA_LEN, SHAFT_LEN = 40.0, 24.0      # 17HS4401: 40 mm body, 5 mm D shaft 24 mm long
+NEMA_LEN, SHAFT_LEN = 40.0, 20.0      # our 17HS4401: 40 mm body, 5 mm D shaft a little over 20 mm long
 CAP0, CAP1 = 287.0, 297.0             # end cap holding the auger stub (stub is z 285 to 300)
 STUB_HOLE = 10.6
 INLET = (25.0, 105.0)                 # hopper opening along the tube, on top
@@ -155,8 +155,8 @@ sizes = {ob.name: [round(v, 1) for v in ob.dimensions] for ob in (a, b, aug_a, a
 
 # fit check against the 17HS4401
 shaft_end = Z_PLATE0 + SHAFT_LEN
-print("FIT shaft inside the auger hub:", round(shaft_end - 0.0, 1), "mm of the 20 mm hole; set screw at 10 mm is",
-      "on the shaft" if shaft_end > 10 + 1.4 else "OFF the shaft")
+print("FIT shaft inside the auger hub:", round(shaft_end - 0.0, 1), "mm of the 20 mm hole; set screw at 5 mm is",
+      "on the shaft" if shaft_end > 5 + 1.4 else "OFF the shaft")
 print("FIT boss hole 22.6 for the 22 mm boss; plate", PLATE_T, "mm for the 2 mm boss; M3 holes on", NEMA_HOLES, "mm")
 
 # cut-away copies for the picture (made in tube coordinates)

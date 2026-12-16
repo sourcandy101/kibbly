@@ -48,8 +48,8 @@ All four fit a 220 x 220 x 250 mm printer. PETG, 0.2 mm layers, 4 walls, 30 % in
 
 | Check | Value | Result |
 |---|---|---|
-| Shaft: 5 mm D, 24 mm long; auger hole 5.2 mm, flat 4.7 mm | 0.2 mm clearance | Slides in; the set screw locks it |
-| Shaft length inside the auger hub | 16 mm of the 20 mm hole | Enough; the set screw at 10 mm presses on the shaft |
+| Shaft: 5 mm D, a little over 20 mm long (measured on our motor); auger hole 5.2 mm, flat 4.7 mm | 0.2 mm clearance | Slides in; the set screw locks it |
+| Shaft length inside the auger hub | 12 mm of the 20 mm hole | Enough; the set screw at 5 mm presses on the shaft |
 | Boss 22 mm, 2 mm tall; plate hole 22.6 mm, plate 5 mm | Fits | Centers the motor on the tube |
 | Mounting holes 31 x 31 mm, M3 | Same as the motor | Four M3 x 8 screws |
 | Torque needed: 1 kg of kibble pressing on the auger, friction 0.5, mean radius 16.5 mm | about 0.09 N m | |

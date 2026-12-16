@@ -21,7 +21,7 @@ FLIGHT_T = 3.0        # flight thickness along the axis
 HUB_D, HUB_L = 22.0, 25.0          # motor end hub
 END_D, END_L = 10.0, 15.0          # far end stub (turns in the end cap)
 SHAFT_D, SHAFT_FLAT, SHAFT_DEPTH = 5.2, 4.7, 20.0   # NEMA 17 D shaft: 5 mm, 4.5 mm across the flat, plus clearance
-SCREW_D, SCREW_Z = 2.8, 10.0       # M3 set screw hole (tap it, or use a heat insert)
+SCREW_D, SCREW_Z = 2.8, 5.0        # M3 set screw: 5 mm from the end, on a 20 mm shaft too (tap it, or use a heat insert)
 HEX_AF, HEX_L, HEX_CLEAR = 10.0, 12.0, 0.3   # joint between the two halves
 SPLIT_Z = 150.0
 FLIGHT_START, FLIGHT_END = HUB_L, LENGTH - END_L
@@ -93,7 +93,7 @@ auger = cylinder("Auger", CORE_D, HUB_L - 1, LENGTH - END_L + 1)
 boolean(auger, cylinder("hub", HUB_D, 0, HUB_L), "UNION")
 boolean(auger, cylinder("end", END_D, LENGTH - END_L, LENGTH), "UNION")
 boolean(auger, flight("flight"), "UNION")
-for zg in (6.0, 18.0):   # two shallow grooves on the hub, like the reference picture
+for zg in (12.0, 18.0):   # two shallow grooves on the hub, like the reference picture, clear of the set screw
     ring = cylinder("groove", HUB_D + 2, zg, zg + 1.5)
     boolean(ring, cylinder("groove_in", HUB_D - 2, zg - 1, zg + 2.5), "DIFFERENCE")
     boolean(auger, ring, "DIFFERENCE")

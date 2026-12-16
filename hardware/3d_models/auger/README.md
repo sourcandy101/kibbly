@@ -14,7 +14,7 @@ The screw that the NEMA 17 motor turns to push the kibble from the hopper to the
 | Turns | 6.5 |
 | Motor hub: diameter, length | 22, 25 |
 | Motor hole: D shape, diameter, across the flat, depth | 5.2, 4.7, 20 |
-| M3 set screw hole: diameter, from the motor end | 2.8, 10 |
+| M3 set screw hole: diameter, from the motor end | 2.8, 5 (so it presses on our 20 mm shaft) |
 | Far end stub: diameter, length | 10, 15 |
 | Joint between the halves: hex peg across flats, length; socket clearance | 10, 12; 0.3 |
 
