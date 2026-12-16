@@ -18,7 +18,7 @@ The parts list in [step 1](01_hardware_list.md) and the architecture in [step 2]
 | 4 | Decide the changes: keep, replace or buy each differing or missing part | Youssef and Hedi | Done on 24 November 2026: the button capacitor is dropped (the code filters the bounce); the speaker is still to buy |
 | 5 | Update [01_hardware_list.md](01_hardware_list.md) to the real parts | Youssef with Claude | Done on 24 November 2026: all 8 parts of the hardware bill, the 12 V adapter, the microSD card and the multimeter recorded. Still to check: resistor values, button terminals, microSD module pin order |
 | 6 | Update [02_system_architecture.md](02_system_architecture.md) and the wiring list to the real parts | Youssef with Claude | Done on 24 November 2026: HX711 power wires swapped (VCC in column 15, GND in column 18), 4 pin VL53L0X, no button capacitor; circuits 2, 8, 10 and 11 redrawn |
-| 7 | Start coding the boards (step 3 component tests, then step 5) | Youssef and Hedi | |
+| 7 | Start coding the boards (step 3 component tests, then step 5) | Youssef and Hedi | Started on 28 November 2026: motor and HC-SR04 tested on 30 November |
 
 What to record for each part:
 
@@ -74,9 +74,9 @@ We build the hardware in 7 steps, in order. Each step has its own file or folder
 |---|---|---|---|
 | 1 | List of hardware | [01_hardware_list.md](01_hardware_list.md) | Done on 24 November 2026, except the speaker (still to buy) |
 | 2 | System architecture | [02_system_architecture.md](02_system_architecture.md) | Updated to the real parts on 10 November 2026 (decisions to confirm) |
-| 3 | Wiring and testing each component alone | [03_component_tests/](03_component_tests/) | Not started |
+| 3 | Wiring and testing each component alone | [03_component_tests/](03_component_tests/) | Started: 2 of 10 parts tested on 30 November 2026 (motor and driver: works with the second motor, Vref to raise to 0.50 V; HC-SR04: passed). Next: HX711, sound, ESP32-CAM link, power, I2C, microSD, button and LED |
 | 4 | Wiring list for every component, with circuit pictures part by part | [04_wiring_list.md](04_wiring_list.md), [circuits_by_part/](circuits_by_part/README.md) | Written and updated to the real parts; all 11 circuit pictures done, full circuit in circuits_by_part/11_full_circuit. Circuits 1, 7 and 11 redrawn on 28 November 2026 for the DRV8825 carrier board |
-| 5 | Code for the ESP32 and the STM32 | [`firmware/`](../firmware/) | Not started |
+| 5 | Code for the ESP32 and the STM32 | [`firmware/`](../firmware/) | Started: test programs for the motor and the HC-SR04 in `firmware/tests/`, and an ESP32-CAM camera test for the AI in `firmware/esp32_camera_test/`. The feeder programs (STM32 and ESP32) are not written yet |
 | 6 | Wiring and testing 2 or more components together | `06_integration/` | Not started |
 | 7 | Final system | `07_final_system.md` | Not started |
 
