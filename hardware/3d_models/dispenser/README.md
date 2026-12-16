@@ -12,8 +12,8 @@ The kibble falls from the hopper into the tube near the motor; each turn of the 
 |---|---|---|---|---|---|---|
 | 1 | `../auger/auger_part_a_motor.stl` | Auger, motor half | 50 x 50 x 162 | Standing on the motor hub | Tree, under the flights | 4 h |
 | 2 | `../auger/auger_part_b_end.stl` | Auger, far half | 50 x 50 x 150 | Standing on the hex socket end | Tree, under the flights | 4 h |
-| 3 | `tube_part_a_motor.stl` | Tube, motor half: motor plate, hopper, one foot | 130 x 165 x 158 | Standing on the motor plate | Tree, under the hopper | 7 h |
-| 4 | `tube_part_b_outlet.stl` | Tube, outlet half: outlet chute, end cap, one foot | 84 x 92 x 147 | Standing on the end cap | Tree, under the chute | 5 h |
+| 3 | `tube_part_a_motor.stl` | Tube, motor half: motor plate, hopper, both feet | 130 x 165 x 158 | Standing on the motor plate | Tree, under the hopper | 7 h |
+| 4 | `tube_part_b_outlet.stl` | Tube, outlet half: outlet chute, end cap (no foot: the bowl is under it) | 84 x 92 x 147 | Standing on the end cap | Tree, under the chute | 5 h |
 
 All four fit a 220 x 220 x 250 mm printer. PETG, 0.2 mm layers, 4 walls, 30 % infill.
 
@@ -42,7 +42,7 @@ All four fit a 220 x 220 x 250 mm printer. PETG, 0.2 mm layers, 4 walls, 30 % in
 | Outlet opening underneath: width x length, from the motor end | 46 x 57, 228 to 285 |
 | End cap: thickness, hole for the 10 mm stub | 10, 10.6 |
 | Flanges at the joint: diameter, thickness, four M3 holes on a circle of | 84, 4, 72 |
-| Feet: two, 20 long, bottom under the axis, width | 50, 72 |
+| Feet: two, 20 long, both on half A (40 to 60 and 115 to 135 from the motor end), bottom under the axis, width | 50, 72 |
 
 ## Fit with our motor (17HS4401, DRV8825)
 

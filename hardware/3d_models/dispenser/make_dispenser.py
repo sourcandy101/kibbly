@@ -28,7 +28,7 @@ OPEN_W = 46.0
 SPLIT = 150.0                         # the tube is printed in two halves bolted at this flange
 FLANGE_D, FLANGE_T, BOLT_R = 84.0, 4.0, 36.0
 FOOT_Y = -50.0
-FEET = ((40.0, 60.0), (190.0, 210.0))
+FEET = ((40.0, 60.0), (115.0, 135.0))  # both on half A, so nothing stands over the bowl under the outlet
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
