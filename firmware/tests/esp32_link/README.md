@@ -2,7 +2,7 @@
 
 STM32 test program for the link between the Nucleo and the ESP32-CAM. Press the blue button: the STM32 asks the camera `PHOTO,biscuit`, the camera asks the AI server, and on `serve` the motor turns one turn. A test of the wiring and of the whole chain, not the feeder program (that one is Moetaz's, from `firmware/esp32_feeder_link/README.md`, section 4).
 
-Written on 17 December 2026.
+Written on 17 December 2026. Run on the board the same day: the camera answered `DOG,biscuit,86,serve` (0.6 s for photo, WiFi and AI) and the blue button check with Biscuit turned the motor. First time the whole chain worked: camera, AI server, STM32, motor.
 
 ## Before
 
