@@ -132,7 +132,7 @@ Youssef's live 3D dispenser (`hardware/live_demo`) reads the ST-LINK port (USART
 
 ## 5. Wiring (circuit 5)
 
-`hardware/circuits_by_part/05_esp32_cam_link`: STM32 PC6 (TX) through 1 kohm to IO14, IO15 to STM32 PC7 (RX), GND to GND, 5 V with the 470 uF capacitor. Keep the microSD slot empty (it shares IO14 and IO15). The DevKit wires of circuit 6 (U0T, U0R) can stay connected at the same time: they are a different UART, used for the USB test and logs.
+`hardware/circuits_by_part/05_esp32_cam_link`: STM32 PC6 (TX) through 1 kohm to IO14, IO15 to STM32 PC7 (RX), GND to GND, 5 V with the 470 uF capacitor. Keep the microSD slot empty (it shares IO14 and IO15). The DevKit can stay connected for flashing and logs (U0T and U0R are a different UART), but only as in the [second way of circuit 6](../../hardware/circuits_by_part/06_esp32_cam_flashing/README.md#second-way-the-esp32-cam-already-wired-to-the-feeder): **remove the DevKit VIN wire (F2)**, because the breadboard rail now powers the ESP32-CAM and two supplies must never meet; move the DevKit GND wire (F3) to the top GND rail, column 39; plug the Nucleo USB in before the DevKit USB.
 
 ## 6. HTTP on the camera
 
