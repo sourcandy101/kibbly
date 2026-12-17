@@ -39,11 +39,16 @@ The signal timings were read from the STM32 pin registers through the ST-LINK wh
 | Rest (EN high, green LED blinking) | 2 s | 2.0 s | yes |
 | First motor | Turns forward, then back | Shook, ground, crept slowly the same way both times | no: motor faulty |
 | Second motor | Turns forward, then back | Works | yes |
-| Vref | 0.50 V (1 A) | 0.40 V (0.8 A) | to raise to 0.50 V |
-| Exactly one turn (tape flag stops at the same place) | Same place every cycle | Not recorded yet | to check |
-| Heat after 5 minutes | Warm, not too hot to touch | Not recorded yet | to check |
+| Vref | 0.50 V (1 A) | 0.40 V (0.8 A) | to raise to 0.50 V; **not raised yet** |
+| Exactly one turn (tape flag stops at the same place) | Same place every cycle | Not recorded yet | **not tested** |
+| Heat after 5 minutes | Warm, not too hot to touch | Hot, and the motor started to lag | **no**, see problem 3 |
+| With the auger fitted, 800 steps per second (17 December 2026) | Turns forward and back | Works | yes |
+| With the auger, 400 steps per second, 3 turns (17 December 2026) | Turns | Buzzed, turned little or not at all | **no**, see problem 4 |
 
 ## 5. Problems and fixes
 
 1. **The first motor shook, ground and crept the same way** whether DIR asked for forward or back, while the STM32 signals were confirmed correct. A stepper does this when one coil is open or the pairs are mixed. Swapping in a second motor fixed it, so the first motor most likely has a broken coil: label it faulty and keep it out of the feeder.
 2. **Vref measured 0.40 V** instead of 0.50 V. 0.8 A is enough to turn the bare shaft, but the auger pushing kibble needs the full 1 A. Raise it to 0.50 V (never above 0.75 V), then do the heat check.
+3. **Hot and lagging after 5 minutes** of the test running without stop. The test program keeps the motor on while it turns forward and back, so the coils carry current most of the time. Not solved yet: check the motor label rating against Vref, and keep the motor off (EN high) between feeds, as the feeder programs already do.
+4. **Buzzing without turning in the feeder demo** at 400 steps per second (`HALF_PERIOD_US 1250`) with the auger fitted, while the STM32 sent every step (pins read through the ST-LINK: STEP pulsing, DIR switching, EN low). The motor test at 800 steps per second turned fine with the auger. The demo was set back to 800 steps per second and then turned three full turns each time. The cause at the slow speed was not proven: possibly resonance at that speed, or too little current with Vref at 0.40 V.
+5. **A buzz can also mean** one coil wire loose (the motor shakes back and forth without moving forward, as the first faulty motor did) or a jammed auger. Checks in that order: turn the shaft by hand with the 12 V off, push the 4 motor wires into 1A, 1B, 2A, 2B, then Vref.

@@ -48,3 +48,6 @@ With nothing close, a few readings jump to about 201 cm (a far reflection). They
 3. **Fixed reading of 4.0 to 4.1 cm** that ignored both the wall and a hand: the sensor answered with the same short pulse every time, which is what an HC-SR04 does when it hears its own sound (often from 3.3 V on VCC, or something touching the front). Fixed by a further rewiring; the exact change was not recorded.
 4. **Swapping the two resistors** (2 kohm on the Echo side, 1 kohm to GND) gave "no echo" on every reading: PD15 then sees only about 1.7 V, which the STM32 reads as low. Keep the 1 kohm on the Echo side.
 5. The stepper motor from circuit 1 stayed wired during the test. The test program holds its EN pin high, so the driver stays off and does not disturb the sensor.
+6. **In the feeder demo on 17 December 2026** (trigger below 25 cm): the sensor read about 22.5 cm with no dog, so something on the table was inside the trigger distance and the feeder took photos all the time. It also often missed the phone held for the camera (38 to 51 cm, the phone was beside its beam). Fix: nothing within 30 cm except the dog, the sensor next to the camera pointing the same way, a flat surface (the phone held square to the sensor). See [the chain test](../06_integration/feeder_demo_chain.md).
+
+Still to do: check the 90 to 91 cm wall reading against a tape measure (**not tested**).
