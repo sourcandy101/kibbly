@@ -1,0 +1,71 @@
+@page {
+  size: A4;
+  margin: 22mm 20mm 20mm 22mm;
+  @bottom-center { content: counter(page); font: 9.5pt "Helvetica Neue", Helvetica, Arial, sans-serif; color: #555; }
+  @top-right { content: "Kibbly: Final Project Report, ECE-355"; font: 8.5pt "Helvetica Neue", Helvetica, sans-serif; color: #888; }
+}
+@page :first { @bottom-center { content: none; } @top-right { content: none; } }
+
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Charter, "Bitstream Charter", Georgia, serif; font-size: 10.6pt; line-height: 1.45; color: #1a1a1a; margin: 0; }
+p { margin: 0 0 7pt 0; text-align: justify; hyphens: auto; }
+ol, ul { margin: 2pt 0 8pt 0; padding-left: 20pt; }
+li { margin-bottom: 2.5pt; }
+code { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; background: #f3f1f4; padding: 0 2pt; }
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, .fronth { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #2e1433; }
+h1 { font-size: 21pt; font-weight: 700; margin: 0 0 16pt 0; padding-bottom: 8pt; border-bottom: 1.2pt solid #2e1433; }
+h1 .num { display: block; font-size: 10.5pt; font-weight: 500; letter-spacing: 1.5pt; text-transform: uppercase; color: #6b6b6b; margin-bottom: 4pt; }
+h1.newpage { break-before: page; }
+h2 { font-size: 13.2pt; font-weight: 700; margin: 16pt 0 7pt 0; break-after: avoid; }
+h3 { font-size: 11pt; font-weight: 700; margin: 12pt 0 5pt 0; color: #1a1a1a; break-after: avoid; }
+
+figure { margin: 10pt 0 12pt 0; break-inside: avoid; text-align: center; }
+figure .fig { margin: 0 auto; }
+figure svg, figure img { width: 100%; height: auto; display: block; }
+figcaption { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.8pt; color: #333; margin-top: 5pt; text-align: center; padding: 0 6%; }
+
+table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt 0; font-size: 9.2pt; line-height: 1.3; break-inside: avoid;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+table.small { font-size: 8.5pt; }
+caption { caption-side: top; text-align: left; font-size: 8.8pt; color: #333; padding-bottom: 4pt; }
+th { text-align: left; font-weight: 600; background: #efe9f0; border-top: 1pt solid #2e1433; border-bottom: 0.7pt solid #2e1433; padding: 4pt 5pt; }
+td { padding: 3.2pt 5pt; border-bottom: 0.4pt solid #cfcfcf; vertical-align: top; }
+tbody tr:last-child td { border-bottom: 1pt solid #2e1433; }
+
+.uc { border: 0.8pt solid #2e1433; border-left: 3pt solid #2e1433; padding: 7pt 10pt 3pt 10pt; margin: 6pt 0 12pt 0; font-size: 9.8pt; break-inside: avoid; background: #fcfbfc; }
+.uc p { margin: 0 0 4pt 0; text-align: left; }
+.uc ol { margin: 0 0 5pt 0; }
+.uc li { margin-bottom: 1.5pt; }
+
+pre.code { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 7.9pt; line-height: 1.38; background: #f7f6f8; border: 0.6pt solid #d6d0d8;
+           border-left: 2.5pt solid #2e1433; padding: 7pt 9pt; white-space: pre-wrap; margin: 6pt 0 12pt 0; break-inside: avoid; }
+
+/* cover */
+.cover { height: 250mm; display: flex; flex-direction: column; align-items: center; text-align: center; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; break-after: page; }
+.cover .uni { margin-top: 4mm; border: 0.8pt dashed #aaa; color: #999; padding: 10mm 18mm; font-size: 11pt; }
+.cover .course { margin-top: 16mm; font-size: 12pt; letter-spacing: 1pt; text-transform: uppercase; color: #555; line-height: 1.6; }
+.cover .title { margin-top: 16mm; font-family: Charter, Georgia, serif; font-size: 52pt; font-weight: 700; color: #2e1433; letter-spacing: -1pt; }
+.cover .subtitle { font-size: 17pt; color: #2e1433; margin-top: 2mm; }
+.cover .tagline { margin-top: 8mm; font-size: 11pt; color: #555; line-height: 1.5; }
+.cover table.team { width: auto; margin: 20mm auto 0 auto; font-size: 11pt; border: none; }
+.cover table.team td { border: none; padding: 2.5pt 10pt; text-align: left; }
+.cover table.team td:first-child { font-weight: 600; text-align: right; }
+.cover tbody tr:last-child td { border: none; }
+.cover .meta { margin-top: auto; font-size: 11pt; line-height: 1.7; color: #333; }
+
+.front { break-after: page; }
+.fronth { font-size: 21pt; margin: 0 0 14pt 0; padding-bottom: 8pt; border-bottom: 1.2pt solid #2e1433; }
+.kw { font-size: 9.6pt; margin-top: 10pt; }
+
+.toc { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.toc div { display: flex; align-items: baseline; }
+.toc .t1 { font-weight: 700; font-size: 10.6pt; margin-top: 7pt; color: #2e1433; }
+.toc .t2 { font-size: 9.6pt; margin-top: 2pt; padding-left: 16pt; }
+.toc.lof .t2 { padding-left: 0; font-size: 9.1pt; }
+.toc .dots { flex: 1; border-bottom: 0.6pt dotted #999; margin: 0 5pt; transform: translateY(-3pt); }
+.toc .pg { min-width: 16pt; text-align: right; }
+
+ol.refs li { margin-bottom: 5pt; font-size: 9.8pt; }
+main > h1:first-child { break-before: page; }
