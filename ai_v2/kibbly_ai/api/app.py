@@ -15,10 +15,13 @@ is written up in docs/esp32_server_protocol.md.
 
 import datetime
 import io
+import pathlib
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.staticfiles import StaticFiles
 from fastapi.responses import StreamingResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
@@ -34,6 +37,8 @@ from kibbly_ai.language.conversations import ConversationStore
 from kibbly_ai.language.providers import make_provider
 from kibbly_ai.perception.recognizer import RecognitionSettings
 from kibbly_ai.storage import Storage, make_storage
+
+STATIC_DIR = pathlib.Path(__file__).resolve().parent / "static"  # Swagger UI 5.17.14, Apache 2.0
 
 
 class LiveRequest(BaseModel):
@@ -114,7 +119,21 @@ def create_app(settings: Settings = None, storage: Storage = None,
         names_loader = lambda: {}  # noqa: E731
     camera = camera or _default_camera
 
-    app = FastAPI(title="Kibbly AI server", version=__version__)
+    app = FastAPI(title="Kibbly AI server", version=__version__, docs_url=None)
+    # The dashboard (/docs) uses its own copy of Swagger UI, so it works with no internet:
+    # the phone hotspot could not reach the CDN that FastAPI uses by default.
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+    @app.get("/docs", include_in_schema=False)
+    def dashboard():
+        return get_swagger_ui_html(
+            openapi_url=app.openapi_url,
+            title="Kibbly AI server dashboard",
+            swagger_js_url="/static/swagger/swagger-ui-bundle.js",
+            swagger_css_url="/static/swagger/swagger-ui.css",
+            swagger_favicon_url="data:,",
+        )
+
     # The app may be served from GitHub Pages (https) and call this server on the same laptop.
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
     app.state.settings = settings
