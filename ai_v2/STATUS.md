@@ -11,7 +11,7 @@ with no downloads and no network.
 
 | Area | State |
 |---|---|
-| Recognition (step 4) | Done. 91.3% right dog, 0% wrong on DogFaceNet; live ESP32-CAM test 11/12. |
+| Recognition (step 4) | Done. 91.3% right dog, 0% wrong on DogFaceNet; live ESP32-CAM test 11/12 (16 Nov), 12/12 with newly enrolled dogs over a phone hotspot (17 Dec, `evaluation/real_camera/README.md`). |
 | Nutrition + plan (step 5) | Done: `engines/nutrition.py`, `POST /plans`. |
 | Meal insights (step 6) | Done: `engines/stats.py` daily summary + flags, `language/report.py`, `POST /reports/daily`. |
 | Ask Kibbly chat | One assistant for the dogs and the feeder (`language/chat.py`, `/chat`, `/chat/stream`). Small talk answered instantly by templates with the owner's name (`routing.py`); code picks only the notes and facts a question needs, decides refunds (`engines/policy.py`) and comparisons; short prompt with style examples; emoji gated in code; the server keeps each conversation so follow ups are faster (`conversations.py`). **13/13 cases, 96/96 checks** on gemma3:4b; see `evaluation/chat/README.md`. |
