@@ -21,7 +21,7 @@ After this, the PC needs no internet: models and dogs are stored in `ai_v2\local
 | 4 | **2** Find the camera: it searches the hotspot and remembers the address |
 | 5 | **3** Camera check: 3 photos, and what the AI sees in each |
 | 6 | **5** Live test: it says which dog to show and waits for Enter before each group |
-| 7 | **1** Start the AI server: opens the dashboard on http://localhost:8000/docs (keep the server window open) |
+| 7 | **1** Start the AI server: loads the models, tells the camera where the server is, and opens the dashboard on http://localhost:8000/docs (keep the server window open) |
 
 ## The menu
 
@@ -34,6 +34,7 @@ After this, the PC needs no internet: models and dogs are stored in `ai_v2\local
 | 5 | Live test: SERVE for the meal's dog, BLOCK for the other dog, "unknown dog" for any other |
 | 6 | Lists the recorded dogs |
 | 7 | Installs again or downloads missing models (if setup was cut) |
+| 8 | Feeder check in the browser: the line the STM32 would get, for example `DOG,biscuit,81,serve` (camera with the `esp32_feeder_link` program) |
 
 ## Tips from the tests
 
@@ -41,7 +42,7 @@ After this, the PC needs no internet: models and dogs are stored in `ai_v2\local
 2. Use the **same pictures** that were recorded: the AI recognizes those dogs, not the breed.
 3. Campus WiFi blocks the PC from reaching the camera: always use a phone hotspot.
 4. After recording a dog (4), restart the server (close its window, choose 1) so the dashboard knows it.
-5. The camera's hotspot name and password are inside the camera program (`firmware/esp32_camera_test/include/secrets.h`, never on GitHub). A different hotspot means flashing the camera again (see `firmware/esp32_camera_test/README.md`).
+5. The camera's hotspot name and password are inside the camera program (`firmware/esp32_feeder_link/include/secrets.h`, never on GitHub). A different hotspot means flashing the camera again (see `firmware/esp32_feeder_link/README.md`).
 
 ## If something fails
 

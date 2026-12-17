@@ -13,6 +13,7 @@ import json
 import pathlib
 import socket
 import sys
+import urllib.error
 import urllib.request
 
 
@@ -42,21 +43,50 @@ def ask_status(ip: str):
         return ip, None
 
 
+def register_server(camera_ip: str, mine: set, port: int = 8000):
+    """Tell a camera running the feeder link program where the AI server (this PC) is."""
+    prefix = camera_ip.rsplit(".", 1)[0] + "."
+    same_network = sorted(ip for ip in mine if ip.startswith(prefix)) or sorted(mine)
+    address = f"{same_network[0]}:{port}"
+    try:
+        with urllib.request.urlopen(f"http://{camera_ip}/server?addr={address}", timeout=4):
+            pass
+        print(f"The camera now sends its photos to this PC ({address}).")
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            print("The camera runs the camera test program: it does not send photos by itself, nothing to set.")
+        else:
+            print(f"Could not tell the camera the AI server address: {error}")
+    except Exception as error:
+        print(f"Could not tell the camera the AI server address: {error}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--save", help="file to write the camera address into")
+    parser.add_argument("--camera", help="camera address already known: check it instead of searching")
+    parser.add_argument("--register", action="store_true",
+                        help="also tell the camera (feeder link program) that this PC is the AI server")
     args = parser.parse_args()
 
     mine = own_addresses()
     if not mine:
         print("This PC is not on any WiFi. Join the same hotspot as the camera, then try again.")
         sys.exit(1)
-    networks = {ipaddress.ip_network(f"{ip}/24", strict=False) for ip in mine}
-    candidates = [str(host) for net in networks for host in net.hosts() if str(host) not in mine]
-    print(f"This PC: {', '.join(sorted(mine))}. Looking for the camera on {len(candidates)} addresses...")
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=64) as pool:
-        cameras = [(ip, status) for ip, status in pool.map(ask_status, candidates) if status]
+    cameras = []
+    if args.camera:
+        ip, status = ask_status(args.camera)
+        if status:
+            cameras = [(ip, status)]
+        else:
+            print(f"No camera answers at {args.camera}, searching the network...")
+    if not cameras:
+        networks = {ipaddress.ip_network(f"{ip}/24", strict=False) for ip in mine}
+        candidates = [str(host) for net in networks for host in net.hosts() if str(host) not in mine]
+        print(f"This PC: {', '.join(sorted(mine))}. Looking for the camera on {len(candidates)} addresses...")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=64) as pool:
+            cameras = [(ip, status) for ip, status in pool.map(ask_status, candidates) if status]
 
     if not cameras:
         print("No camera found. Check that:")
@@ -66,13 +96,16 @@ def main():
         sys.exit(1)
 
     ip, status = cameras[0]
-    print(f"Camera found at {ip} (signal {status.get('rssi_dbm')} dBm, {status.get('frame_size')})")
+    program = "feeder link" if status.get("program") == "feeder_link" else "camera test"
+    print(f"Camera found at {ip} (signal {status.get('rssi_dbm')} dBm, {program} program)")
     if len(cameras) > 1:
         print("Other cameras: " + ", ".join(other for other, _ in cameras[1:]))
     if args.save:
         path = pathlib.Path(args.save)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(ip, encoding="ascii")
+    if args.register:
+        register_server(ip, mine)
 
 
 if __name__ == "__main__":

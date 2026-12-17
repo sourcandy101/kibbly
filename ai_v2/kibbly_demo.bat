@@ -43,6 +43,7 @@ echo   4  Record a dog
 echo   5  Live test: serve, block or unknown dog
 echo   6  List the recorded dogs
 echo   7  Set up or repair: install and download the models
+echo   8  Feeder check: what the STM32 would get, in the browser
 echo   0  Quit
 echo.
 set "CHOICE="
@@ -54,18 +55,29 @@ if "%CHOICE%"=="4" goto enroll
 if "%CHOICE%"=="5" goto live
 if "%CHOICE%"=="6" goto list
 if "%CHOICE%"=="7" goto repair
+if "%CHOICE%"=="8" goto feeder
 if "%CHOICE%"=="0" goto end
 goto menu
 
 :server
 echo Starting the AI server in its own window. Keep that window open; close it to stop the server.
 start "Kibbly AI server" cmd /k ""%PY%" -m uvicorn kibbly_ai.api.app:app --host 0.0.0.0 --port 8000"
-timeout /t 10 >nul
+"%PY%" tools\warm_up.py
+if defined CAM "%PY%" tools\find_camera.py --camera %CAM% --save "%CAMERA_FILE%" --register
 start "" "http://localhost:8000/docs"
 goto menu
 
 :find
-"%PY%" tools\find_camera.py --save "%CAMERA_FILE%"
+"%PY%" tools\find_camera.py --save "%CAMERA_FILE%" --register
+goto menu
+
+:feeder
+call :need_camera
+if errorlevel 1 goto menu
+set "MEAL=biscuit"
+set /p MEAL= Whose meal is it? Press Enter for biscuit: 
+echo Opening the camera check in the browser: refresh the page for a new check.
+start "" "http://%CAM%/check?meal=%MEAL%"
 goto menu
 
 :check
@@ -116,7 +128,7 @@ if defined CAM (
     if not errorlevel 1 exit /b 0
     echo The camera is not answering at %CAM%. Looking for it again...
 )
-"%PY%" tools\find_camera.py --save "%CAMERA_FILE%"
+"%PY%" tools\find_camera.py --save "%CAMERA_FILE%" --register
 if errorlevel 1 exit /b 1
 set /p CAM=<"%CAMERA_FILE%"
 exit /b 0

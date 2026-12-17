@@ -108,6 +108,8 @@ Owned by the firmware (`firmware/esp32_camera_test`):
 | `GET /status` | JSON: IP, WiFi signal, frame size, free memory, uptime |
 | `GET /capture` | a fresh JPEG (640 x 480); add `?flash=1` to light the LED |
 
-## 10. Next embedded step (push)
+## 10. Push: done in `firmware/esp32_feeder_link` (17 December 2026)
+
+The feeder link program implements this: on `PHOTO,<meal dog>` from the STM32 over UART it posts a photo to `/recognize` and answers `DOG,<dog>,<percent>,<action>`. Messages and the STM32 feeding loop: `firmware/esp32_feeder_link/README.md`. The original plan:
 
 Add to the firmware: on a presence message from the STM32 over UART, capture a JPEG and `POST` it to `/recognize` with the `X-Kibbly-Key` header, read `decision.action` from the reply, and send it to the STM32. This replaces the laptop driven pull with a feeder driven push, as `architecture.md` section 4 describes.
