@@ -24,6 +24,8 @@ Protocol for the feeder: `../docs/esp32_server_protocol.md`. Feeder endpoints ne
 
 ## Run it
 
+One menu for everything, on this laptop or any Windows PC: double click `kibbly_demo.bat` (guide in `run_on_another_pc.md`). By hand:
+
 ```
 cd D:\kibbly\ai_v2
 .venv\Scripts\python.exe -m pytest                                  # all tests

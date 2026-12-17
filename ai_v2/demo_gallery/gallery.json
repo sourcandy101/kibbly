@@ -1,0 +1,7 @@
+{
+  "embedder": "dinov2_small_cls_proj",
+  "dogs": {
+    "biscuit": 12,
+    "mochi": 12
+  }
+}

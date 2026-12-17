@@ -27,6 +27,8 @@ This table is updated at the end of each step.
 
 ## Setup
 
+**Any Windows PC, no Claude needed:** double click `kibbly_demo.bat` (setup, camera finder, recording, live test, server). Guide: `run_on_another_pc.md`.
+
 Everything lives on the D: drive (C: is full). Model caches: `D:\ai_cache` (user variables `HF_HOME`, `YOLO_CONFIG_DIR`, `TORCH_HOME`, `PIP_CACHE_DIR`). Datasets: `D:\kibbly_data`, never in the repo.
 
 ```

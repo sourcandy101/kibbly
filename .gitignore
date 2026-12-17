@@ -48,3 +48,6 @@ firmware/**/.pio/
 
 # three.js library files of the live 3D page (its build folder is not build output)
 !hardware/live_demo/vendor/three/build/
+
+# Kibbly AI local data on other PCs (models, recordings, camera address)
+ai_v2/local/
