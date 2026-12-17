@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kibbly live feeder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #0f1419; --panel: rgba(20, 27, 34, 0.88); --line: #2a3540; --text: #e6edf3; --dim: #8b98a5;
+          --ok: #3fb950; --warn: #d29922; --bad: #f85149; --accent: #f0883e; --blue: #58a6ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+               font: 14px/1.4 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; }
+  #view { position: fixed; inset: 0; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+           padding: 14px 16px; backdrop-filter: blur(6px); }
+  #left { top: 16px; left: 16px; width: 330px; }
+  #right { top: 16px; right: 16px; width: 300px; max-height: calc(100% - 32px); display: flex; flex-direction: column; }
+  #bottom { bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 10px; }
+  h1 { font-size: 18px; margin: 0 0 2px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--dim); font-size: 12px; margin-bottom: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+  .row .k { color: var(--dim); }
+  .row .v { font-weight: 600; text-align: right; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .ok { background: rgba(63,185,80,.18); color: var(--ok); }
+  .warn { background: rgba(210,153,34,.18); color: var(--warn); }
+  .bad { background: rgba(248,81,73,.18); color: var(--bad); }
+  .idle { background: rgba(139,152,165,.18); color: var(--dim); }
+  .blue { background: rgba(88,166,255,.18); color: var(--blue); }
+  .bar { height: 8px; background: #222c36; border-radius: 4px; overflow: hidden; margin-top: 6px; position: relative; }
+  .bar > div { height: 100%; background: var(--accent); width: 0%; transition: width .12s linear; }
+  .bar .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ok); }
+  .big { font-size: 28px; font-weight: 700; letter-spacing: .5px; }
+  .big small { font-size: 13px; color: var(--dim); font-weight: 500; }
+  #stage { margin: 10px 0 4px; padding: 10px 12px; border-radius: 8px; background: #17202a; font-weight: 600; min-height: 42px; }
+  #log { font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-y: auto; flex: 1; margin-top: 8px; min-height: 120px; }
+  #log div { border-bottom: 1px dashed #1f2933; padding: 2px 0; white-space: pre-wrap; word-break: break-word; }
+  #log .t { color: var(--dim); }
+  button { background: #21262d; color: var(--text); border: 1px solid #363f4a; border-radius: 8px; padding: 8px 12px;
+           font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: #2b323b; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; }
+  button.primary:hover { background: #388bfd; }
+  button:disabled { opacity: .45; cursor: default; }
+  .flow { display: flex; gap: 4px; margin-top: 10px; }
+  .flow div { flex: 1; text-align: center; font-size: 11px; padding: 6px 2px; border-radius: 6px; background: #17202a; color: var(--dim); }
+  .flow div.on { background: rgba(240,136,62,.22); color: var(--accent); font-weight: 700; }
+  .flow div.done { color: var(--ok); }
+  #warn { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); display: none; max-width: 520px; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="view"></div>
+
+<div id="left" class="panel">
+  <h1><span>Kibbly</span> live feeder</h1>
+  <div class="sub">The 3D auger follows the real NEMA 17 step by step</div>
+  <div class="row"><span class="k">Board</span><span class="v"><span id="board" class="pill bad">not connected</span></span></div>
+  <div class="row"><span class="k">Mode</span><span class="v" id="mode"><span class="pill idle">waiting</span></span></div>
+  <div class="row" style="display:block">
+    <div style="display:flex;justify-content:space-between"><span class="k">HC-SR04 distance</span><span class="v" id="dist">--</span></div>
+    <div class="bar"><div id="distbar"></div><span class="mark" style="left:40%"></span></div>
+  </div>
+  <div class="row"><span class="k">Recognition</span><span class="v" id="ai">--</span></div>
+  <div class="row"><span class="k">Motor</span><span class="v" id="motor"><span class="pill idle">stopped</span></span></div>
+  <div class="row" style="display:block">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <span class="k">Turns this feed</span><span class="big" id="turns">0.00 <small>/ 0</small></span>
+    </div>
+    <div class="bar"><div id="turnbar"></div></div>
+  </div>
+  <div class="row"><span class="k">Served (20 g per turn)</span><span class="big" id="grams">0 <small>g</small></span></div>
+  <div class="row"><span class="k">Motor position</span><span class="v" id="steps">0 steps</span></div>
+  <div class="flow" id="flow">
+    <div data-s="sense">Sensor</div><div data-s="ai">Camera AI</div><div data-s="feed">Auger turns</div><div data-s="done">In the bowl</div>
+  </div>
+  <div id="stage">Waiting for the board</div>
+</div>
+
+<div id="right" class="panel">
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="primary" id="connect">Connect board</button>
+    <button id="feednow" disabled title="Sends FEED to the board: the real motor turns 10 times">Feed now</button>
+    <button id="simulate" title="Runs the same animation without the board">Simulate</button>
+  </div>
+  <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+    <button id="refill">Refill hopper</button>
+    <button id="empty">Empty bowl</button>
+    <button id="xray">Clear tube</button>
+  </div>
+  <div id="log"></div>
+</div>
+
+<div id="bottom" class="panel">
+  <button data-view="whole">Whole feeder</button>
+  <button data-view="auger">Auger close up</button>
+  <button data-view="outlet">Outlet and bowl</button>
+  <button data-view="top">Hopper from above</button>
+</div>
+
+<div id="warn" class="panel">
+  <h1>Open this page in Chrome or Edge</h1>
+  <p>Reading the board over USB uses Web Serial, which only Chrome and Edge have. Start the page with
+  <b>start_demo</b> (see README.md) so it opens at http://localhost. The <b>Simulate</b> button works in any browser.</p>
+  <button onclick="this.parentNode.style.display='none'">OK</button>
+</div>
+
+<script>
+  // any error while loading is shown in the panel, so a problem is visible without the developer tools
+  const showError = (text) => {
+    const el = document.getElementById('stage'); el.textContent = 'Error: ' + text; el.style.color = '#f85149';
+    const d = document.createElement('div'); d.style.color = '#f85149'; d.textContent = 'Error: ' + text;
+    document.getElementById('log').prepend(d);
+  };
+  window.addEventListener('error', (e) => showError(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'));
+  window.addEventListener('unhandledrejection', (e) => showError(String(e.reason && e.reason.message || e.reason)));
+</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@ The kibble falls from the hopper into the tube near the motor; each turn of the 
 |---|---|---|---|---|---|---|
 | 1 | `../auger/auger_part_a_motor.stl` | Auger, motor half | 50 x 50 x 162 | Standing on the motor hub | Tree, under the flights | 4 h |
 | 2 | `../auger/auger_part_b_end.stl` | Auger, far half | 50 x 50 x 150 | Standing on the hex socket end | Tree, under the flights | 4 h |
-| 3 | `tube_part_a_motor.stl` | Tube, motor half: motor plate, hopper, both feet | 130 x 165 x 158 | Standing on the motor plate | Tree, under the hopper | 7 h |
+| 3 | `tube_part_a_motor.stl` | Tube, motor half: motor plate, hopper, both feet | 130 x 165 x 158 | Standing on its two feet, hopper opening up, with a 8 mm brim | Tree, everywhere (under the tube and inside the bore) | 8 h |
 | 4 | `tube_part_b_outlet.stl` | Tube, outlet half: outlet chute, end cap (no foot: the bowl is under it) | 84 x 92 x 147 | Standing on the end cap | Tree, under the chute | 5 h |
 
 All four fit a 220 x 220 x 250 mm printer. PETG, 0.2 mm layers, 4 walls, 30 % infill.

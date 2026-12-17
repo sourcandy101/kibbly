@@ -45,3 +45,6 @@ ai_v2/**/*.pt
 # ESP32 local WiFi secrets and build output
 firmware/**/secrets.h
 firmware/**/.pio/
+
+# three.js library files of the live 3D page (its build folder is not build output)
+!hardware/live_demo/vendor/three/build/

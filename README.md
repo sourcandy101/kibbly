@@ -50,11 +50,13 @@ Full details in **[docs/SPEC.md](docs/SPEC.md)**.
 |---|---|---|
 | 1 | List of hardware | Done on 24 November 2026, except the speaker (still to buy) |
 | 2 | System architecture | Updated to the real parts (decisions to confirm) |
-| 3 | Wiring and testing each component alone | Started: 2 of 10 parts tested on 30 November 2026 (motor and driver: works with the second motor, Vref to raise to 0.50 V; HC-SR04: passed). Next: HX711, sound, ESP32-CAM link, power, I2C, microSD, button and LED |
+| 3 | Wiring and testing each component alone | Started: 3 of 10 parts tested (motor and driver on 30 November 2026: works with the second motor, Vref to raise to 0.50 V; HC-SR04 on 30 November: passed; ESP32-CAM camera by 16 December: works). Next: HX711, sound, ESP32-CAM link to the STM32, power, I2C, microSD, button and LED |
 | 4 | Wiring list for every component | Written; all 11 circuit pictures done, including the full circuit |
-| 5 | Code for the ESP32 and the STM32 | Started: test programs for the motor and the HC-SR04 in `firmware/tests/`, and an ESP32-CAM camera test for the AI in `firmware/esp32_camera_test/`. The feeder programs (STM32 and ESP32) are not written yet |
+| 5 | Code for the ESP32 and the STM32 | Started: test programs for the motor and the HC-SR04 in `firmware/tests/`, an ESP32-CAM camera test in `firmware/esp32_camera_test/`. The motor, sensor and camera logic is being written by Moetaz and Zaineb. A live 3D page that follows the real motor is ready in `hardware/live_demo/` (17 December 2026); it connects to their program once the motor part is done. The full feeder programs are not written yet |
 | 6 | Wiring and testing 2 or more components together | Not started |
 | 7 | Final system | Not started |
+
+**3D printed dispenser.** The auger, the tube with the hopper and motor plate, and the scale under the bowl are modelled in [hardware/3d_models/](hardware/3d_models/). Printing started on 16 December 2026.
 
 ## Generative AI
 
